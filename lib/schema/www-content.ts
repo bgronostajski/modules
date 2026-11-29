@@ -54,10 +54,14 @@ export const UtcDate = z
   .transform((v) => (typeof v === 'string' ? new Date(v) : v))
   .refine((d) => !Number.isNaN(d.getTime()), 'not a valid date')
 
-/** `Seo`: title and description required and non-empty; ogImage a file of the site. */
+/**
+ * `Seo`: title and description required and non-empty; ogImage a file of the site. `ogDescription` is the description
+ * a shared link shows (og:description and twitter:description) when it differs from the meta description.
+ */
 export const Seo = z.strictObject({
   title: Text,
   description: Text,
+  ogDescription: Text.optional(),
   ogImage: MediaPath.optional(),
   noindex: z.boolean().optional(),
 })
@@ -348,12 +352,16 @@ export const BlockItem = z
     eyebrow: Text.optional(),
     title: Text.optional(),
     body: Markdown.optional(),
+    /** A side remark of the item, set apart from its body (the discount line of a pricing plan). */
+    aside: Markdown.optional(),
     icon: Image.optional(),
     image: Image.optional(),
     video: YouTubeId.optional(),
     /** A list in the item (Markdown inline per point). */
     points: z.array(Markdown).min(1).optional(),
     cta: Cta.optional(),
+    /** A text link of the item beside its button (the roadmap link of a pricing plan). */
+    link: Cta.optional(),
     note: Markdown.optional(),
   })
   .refine((i) => i.title !== undefined || i.body !== undefined || i.points !== undefined || i.eyebrow !== undefined, {
@@ -416,10 +424,14 @@ export const PAGE_BLOCK_TYPES = [
 //   no-break space before `#` is live's).
 // - `learn-ai-engineering-roadmap`: The HowTo steps of the page's JSON-LD. A card's `note` is its quote, its last line
 //   the source under it; points written `1. ...` are a numbered list.
+// - `pricing-adds`: "What Enterprise adds": the block's title, then one card per item (title and body); the block's
+//   `id` is the anchor of the heading, as live.
 // - `pricing-compare`: The table: the first item is the header row, each next item a row (its title the row heading,
-//   its points the cells in plan order).
+//   its points the cells in plan order). A cell that reads `yes` or `no` and nothing else is a state: the layout draws
+//   its mark with the label "Included" or "Not included", and the legend above the table (www/src/lib/pricing.ts).
 // - `pricing-plans`: One item per plan: eyebrow the price ("From" first when the price is a floor), body the basis line
-//   then the audience, note the heading of the list, points the list, cta the button (GA4 cta_pricing_<plan>, as live).
+//   then the audience, aside a line above the list (the discount line), note the heading of the list, points the list,
+//   cta the button (GA4 cta_pricing_<plan>, as live), link a text link under the list (the roadmap).
 // - `product-agents`: Cards beside the heading; a card's note is the source of its quote.
 // - `product-anatomy`: The cards of product-cards with a smaller heading; an item with a body only is the quote across
 //   both columns.
@@ -569,6 +581,13 @@ export function blogCategorySchema() {
 /** The number of stats a case study shows, when it shows any. */
 export const CASE_STUDY_STATS = 3
 
+/**
+ * Where the header of a case study keeps a 1.12 box for its `heroImage`: at every width, or below 768 px only (above
+ * it the image fills the header's own height). The two forms of the live site's hero override.
+ */
+export const CASE_HERO_BOXES = ['all', 'narrow'] as const
+export type CaseHeroBox = (typeof CASE_HERO_BOXES)[number]
+
 /** `caseStudies`: content/case-studies/<slug>.md. */
 export function caseStudySchema(ref: WwwRef = slugRef) {
   return z
@@ -578,6 +597,11 @@ export function caseStudySchema(ref: WwwRef = slugRef) {
       heading: Text,
       description: Text,
       thumbnail: Image.optional(),
+      // the header image when it is not the list thumbnail (the live site's hero override); with `heroBackground` the
+      // image is shown whole on that colour, in the box `heroBox` names, and without it the image covers the header
+      heroImage: Image.optional(),
+      heroBackground: HexColor.optional(),
+      heroBox: z.enum(CASE_HERO_BOXES).optional(),
       heroVideo: YouTubeId.optional(),
       deliveredBy: ref('partners').optional(),
       deliveredByUrl: HttpsUrl.optional(),
@@ -598,6 +622,14 @@ export function caseStudySchema(ref: WwwRef = slugRef) {
       featuredOnAgencies: z.boolean().default(false),
       order: z.int().optional(),
       draft,
+    })
+    .refine((c) => (c.heroBackground === undefined) === (c.heroBox === undefined), {
+      message: 'heroBackground and heroBox come together',
+      path: ['heroBox'],
+    })
+    .refine((c) => c.heroImage !== undefined || c.heroBackground === undefined, {
+      message: 'heroBackground needs a heroImage',
+      path: ['heroBackground'],
     })
     .refine((c) => !(c.deliveredBy !== undefined && c.deliveredByUrl !== undefined), {
       message: 'deliveredBy or deliveredByUrl, not both',
@@ -736,32 +768,14 @@ export const WWW_SOURCES: Record<WwwCollection, WwwSource> = {
 // The navbar and the footer of the main site: www/content/navigation.json and footer.json, read by
 // lib/core/main-site.ts (Strapi CMS spec 2026-11-27-www-strapi-cms.md, Phase 1). JSON, not YAML, so lib/core keeps no
 // Node API: main-site.ts imports both with an import attribute. The texts are the main site's own words, copied as
-// they stand there, except its long dash (U+2014, in two descriptions), written " - " (AGENTS.md 7; `yarn om
-// check-text` reads www/). Main-site addresses are absolute, so they hold on every host that serves the build. The
-// Docs row links docs.openmercato.com, where the live row's /documentation answers a 301.
+// they stand there (a long dash, U+2014, would be written " - ": AGENTS.md 7, `yarn om check-text` reads www/).
+// Main-site addresses are absolute, so they hold on every host that serves the build. The
+// docs links (Docs, and four links of the Product panel) go straight to docs.openmercato.com: on the live site
+// /documentation and /docs/<slug> are pages of Webflow since 24 Nov 2026, here they stay redirects to the docs host
+// (www/content/redirects.yaml), and the navbar does not send a visitor through a redirect.
 
-/** Names of the 22 px stroke icons of the navbar panels (site/src/components/nav-icons.ts draws them). */
-export const NAV_ICONS = [
-  'crm',
-  'foundation-framework',
-  'agent-orchestrator',
-  'cloud-sandboxes',
-  'cezar',
-  'docs',
-  'architecture',
-  'modules',
-  'how-to-contribute',
-  'agencies',
-  'partners',
-  'certified-partners',
-  'enterprise-level-support',
-  'run-modules',
-  'run-templates',
-  'run-compat',
-  'run-radar',
-  'run-quality',
-  'run-agents',
-] as const
+/** Names of the 22 px stroke icons of the navbar's icon rows (site/src/components/nav-icons.ts draws them). */
+export const NAV_ICONS = ['partners', 'certified-partners', 'enterprise-level-support'] as const
 export const NavIcon = z.enum(NAV_ICONS)
 
 /** A link of the navbar or the footer; `variant` is a class next to `navbar_link` (`is-github`, which styles hide). */
@@ -771,31 +785,46 @@ export const SiteLink = z.strictObject({
   variant: z.literal('is-github').optional(),
 })
 
+/** A row of a navbar panel of icon rows: icon, name and a one-sentence description. */
+const NavItem = z.strictObject({ label: Text, url: HttpsUrl, description: Text, icon: NavIcon })
+
+/**
+ * A plain link of the mega panel. `run` is a site path of the Run pages that the header links instead of `url`
+ * (built with href(), same tab); `external` marks an address outside the site (new tab, a trailing arrow).
+ */
+const NavPanelLink = z
+  .strictObject({
+    label: Text,
+    url: HttpsUrl,
+    run: z
+      .string()
+      .regex(/^\/[^\s]*$/)
+      .optional(),
+    external: z.boolean().optional(),
+  })
+  .refine((l) => l.run === undefined || l.external !== true, 'a Run link is not external')
+
+/**
+ * A menu of the navbar. Exactly one of `items` (a panel of icon rows, as Enterprise) and `groups` (the mega panel, as
+ * Product: headed columns of plain links, and under them the `utilities` row, which only a mega panel has).
+ */
+const NavMenu = z
+  .strictObject({
+    label: Text,
+    items: z.array(NavItem).min(1).optional(),
+    groups: z
+      .array(z.strictObject({ heading: Text, links: z.array(NavPanelLink).min(1) }))
+      .min(1)
+      .optional(),
+    utilities: z.array(NavPanelLink).min(1).optional(),
+  })
+  .refine((m) => (m.items === undefined) !== (m.groups === undefined), 'a menu has either items or groups')
+  .refine((m) => m.utilities === undefined || m.groups !== undefined, 'only a menu of groups has utilities')
+
 /** `navigation.json`: the menus with a panel, in the navbar's order, its plain links and the sandbox button. */
 export function navigationSchema() {
   return z.strictObject({
-    menus: z
-      .array(
-        z.strictObject({
-          label: Text,
-          items: z
-            .array(
-              z.strictObject({
-                label: Text,
-                url: HttpsUrl,
-                /** A site path of the catalog the header links instead of `url` (built with href()). */
-                run: z
-                  .string()
-                  .regex(/^\/[^\s]*$/)
-                  .optional(),
-                description: Text,
-                icon: NavIcon,
-              }),
-            )
-            .min(1),
-        }),
-      )
-      .min(1),
+    menus: z.array(NavMenu).min(1),
     links: z.array(SiteLink).min(1),
     sandbox: SiteLink,
   })

@@ -14,5 +14,14 @@ hand-written answers of Step 1.2.
 - Published content only: no draft. The manual redirect `/old-pricing` is not in `www/content`; it was pushed only for
   the recording, to cover a rule of source `manual`.
 
-The documentIds, ids and times are the instance's. `test/www-cms/model.test.ts` and `test/www-cms/pull.test.ts` read
-these files; the pull test serves them from a fake Strapi with the media bytes of `www/public`.
+The documentIds, ids and times are the instance's. Four answers were edited by hand from the mapping when the site
+followed the live changes of 26 to 28 Nov 2026, not recorded again: the `pricing` document of `api/pages.json` (its
+component ids continue the recorded ones), `api/navigation.json` (the mega panel), the post
+`workflow-automation-discount-approval` of `api/blog-posts.json` with its cover in `api/upload/files.json`, and the
+fields added then, null where a document does not set them, as Strapi answers an unset field (`heroImage`,
+`heroBackground`, `heroBox` of a case study, `ogDescription` of the seo components, `aside` and `link` of a block
+item). On 29 Nov 2026 `siteCta` of that `pricing` document was set to false by hand, as the instance answers it.
+A push of all of `www/content` into a throwaway instance and a pull back gave the same bytes with these fields
+(run folder `.ai/runs/2026-11-29-www-live-delta/rehearsal.md`). `test/www-cms/model.test.ts` and
+`test/www-cms/pull.test.ts` read these files; the pull test serves them from a fake Strapi with the media bytes of
+`www/public`.

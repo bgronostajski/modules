@@ -7,162 +7,241 @@
     "publishedAt": "2026-11-28T01:34:38.386Z",
     "menus": [
       {
-        "id": 4,
+        "id": 7,
         "label": "Product",
-        "items": [
+        "items": [],
+        "groups": [
           {
-            "id": 14,
-            "label": "CRM",
-            "url": "https://www.openmercato.com/crm",
-            "run": null,
-            "description": "Contacts, deals and workflows in a CRM you can make your own.",
-            "icon": "crm"
+            "id": 1,
+            "heading": "Business modules",
+            "links": [
+              {
+                "id": 1,
+                "label": "CRM",
+                "url": "https://www.openmercato.com/crm",
+                "run": null,
+                "external": null
+              },
+              {
+                "id": 2,
+                "label": "Orders & quotes",
+                "url": "https://docs.openmercato.com/user-guide/sales/orders-and-quotes",
+                "run": null,
+                "external": null
+              },
+              {
+                "id": 3,
+                "label": "Warehouse (WMS)",
+                "url": "https://www.openmercato.com/blog-posts/wms-module-open-source",
+                "run": null,
+                "external": null
+              },
+              {
+                "id": 4,
+                "label": "Browse all modules",
+                "url": "https://modules.openmercato.com/run/modules",
+                "run": "/",
+                "external": null
+              }
+            ]
           },
           {
-            "id": 15,
-            "label": "Foundation Framework",
-            "url": "https://www.openmercato.com/product",
-            "run": null,
-            "description": "Start with 80% of CRM/ERP done - modular monolith, OCP overlays, and AI-native extensibility.",
-            "icon": "foundation-framework"
+            "id": 2,
+            "heading": "Workflow automation",
+            "links": [
+              {
+                "id": 5,
+                "label": "Agentic Workflows",
+                "url": "https://www.openmercato.com/agent-orchestrator",
+                "run": null,
+                "external": null
+              },
+              {
+                "id": 6,
+                "label": "Workflow builder",
+                "url": "https://docs.openmercato.com/user-guide/workflows/creating-workflows",
+                "run": null,
+                "external": null
+              },
+              {
+                "id": 7,
+                "label": "Business rules",
+                "url": "https://docs.openmercato.com/user-guide/business-rules",
+                "run": null,
+                "external": null
+              },
+              {
+                "id": 8,
+                "label": "Work inbox",
+                "url": "https://docs.openmercato.com/user-guide/workflows/user-tasks",
+                "run": null,
+                "external": null
+              }
+            ]
           },
           {
-            "id": 16,
-            "label": "Agent Orchestrator",
-            "url": "https://www.openmercato.com/agent-orchestrator",
-            "run": null,
-            "description": "Run AI agents in production with workflow integration, audit trails, and human-in-the-loop controls.",
-            "icon": "agent-orchestrator"
+            "id": 3,
+            "heading": "Build & extend",
+            "links": [
+              {
+                "id": 9,
+                "label": "Framework overview",
+                "url": "https://www.openmercato.com/product",
+                "run": null,
+                "external": null
+              },
+              {
+                "id": 10,
+                "label": "Architecture",
+                "url": "https://www.openmercato.com/architecture",
+                "run": null,
+                "external": null
+              },
+              {
+                "id": 11,
+                "label": "App templates",
+                "url": "https://modules.openmercato.com/run/templates",
+                "run": "/templates",
+                "external": null
+              },
+              {
+                "id": 12,
+                "label": "Cloud sandbox demo",
+                "url": "https://openmercatocloud.com/demo",
+                "run": null,
+                "external": true
+              },
+              {
+                "id": 13,
+                "label": "Cezar coding workspace",
+                "url": "https://cezar.run/",
+                "run": null,
+                "external": true
+              },
+              {
+                "id": 14,
+                "label": "Catalog for coding agents",
+                "url": "https://modules.openmercato.com/run/for-agents",
+                "run": "/for-agents",
+                "external": null
+              }
+            ]
           },
           {
-            "id": 17,
-            "label": "Cloud Sandboxes",
-            "url": "https://openmercatocloud.com/demo",
-            "run": null,
-            "description": "Boot a ready Open Mercato workspace in 30 seconds and build with AI agents - no local setup.",
-            "icon": "cloud-sandboxes"
-          },
+            "id": 4,
+            "heading": "Compatibility & upgrades",
+            "links": [
+              {
+                "id": 15,
+                "label": "Version compatibility",
+                "url": "https://modules.openmercato.com/run/compat",
+                "run": "/compat",
+                "external": null
+              },
+              {
+                "id": 16,
+                "label": "Upgrade radar",
+                "url": "https://modules.openmercato.com/run/radar",
+                "run": "/radar",
+                "external": null
+              },
+              {
+                "id": 17,
+                "label": "Module quality badges",
+                "url": "https://modules.openmercato.com/run/quality",
+                "run": "/quality",
+                "external": null
+              }
+            ]
+          }
+        ],
+        "utilities": [
           {
             "id": 18,
-            "label": "Cezar",
-            "url": "https://cezar.run/",
-            "run": null,
-            "description": "Run Claude Code, Codex and other coding agents in parallel, 24/7, on the subscriptions you already pay for.",
-            "icon": "cezar"
-          }
-        ]
-      },
-      {
-        "id": 5,
-        "label": "Developers",
-        "items": [
-          {
-            "id": 19,
-            "label": "Docs",
-            "url": "https://docs.openmercato.com/",
-            "run": null,
-            "description": "Get started, build a module, or look up an API.",
-            "icon": "docs"
-          },
-          {
-            "id": 20,
-            "label": "Architecture",
-            "url": "https://www.openmercato.com/architecture",
-            "run": null,
-            "description": "Learn the Modular Monolith, Overlay system (OCP), DI, and request flow.",
-            "icon": "architecture"
-          },
-          {
-            "id": 21,
-            "label": "Modules",
-            "url": "https://modules.openmercato.com/",
-            "run": "/",
-            "description": "Browse the Open Mercato module catalog.",
-            "icon": "modules"
-          },
-          {
-            "id": 22,
             "label": "How to contribute",
             "url": "https://www.openmercato.com/how-to-contribute",
             "run": null,
-            "description": "Install Open Mercato and run a working environment in minutes.",
-            "icon": "how-to-contribute"
+            "external": null
           },
           {
-            "id": 23,
-            "label": "For Agencies & Software Houses",
+            "id": 19,
+            "label": "For agencies & software houses",
             "url": "https://www.openmercato.com/agencies",
             "run": null,
-            "description": "Deliver fixed-scope projects faster with reusable overlays and better margins.",
-            "icon": "agencies"
+            "external": null
           }
         ]
       },
       {
-        "id": 6,
+        "id": 8,
         "label": "Enterprise",
         "items": [
           {
-            "id": 24,
+            "id": 27,
             "label": "Implementation Partners",
             "url": "https://www.openmercato.com/partners",
-            "run": null,
             "description": "Certified software houses trained in the Open Mercato Way for enterprise delivery.",
             "icon": "partners"
           },
           {
-            "id": 25,
+            "id": 28,
             "label": "Certified Partners",
             "url": "https://www.openmercato.com/certified-partners",
-            "run": null,
             "description": "Browse and hire a certified agency matched to your industry, scope, and budget.",
             "icon": "certified-partners"
           },
           {
-            "id": 26,
+            "id": 29,
             "label": "Enterprise Level Support",
             "url": "https://www.openmercato.com/enterprise-level-support",
-            "run": null,
             "description": "Community and commercial support tiers for mission-critical deployments.",
             "icon": "enterprise-level-support"
           }
-        ]
+        ],
+        "groups": [],
+        "utilities": []
       }
     ],
     "links": [
       {
-        "id": 7,
+        "id": 13,
         "label": "Pricing",
         "url": "https://www.openmercato.com/pricing",
         "variant": null
       },
       {
-        "id": 8,
-        "label": "Clients",
+        "id": 14,
+        "label": "Case study",
         "url": "https://www.openmercato.com/case-studies",
         "variant": null
       },
       {
-        "id": 9,
+        "id": 15,
         "label": "Blog",
         "url": "https://www.openmercato.com/blog",
         "variant": null
       },
       {
-        "id": 10,
+        "id": 16,
+        "label": "Docs",
+        "url": "https://docs.openmercato.com/",
+        "variant": null
+      },
+      {
+        "id": 17,
         "label": "Contact",
         "url": "https://www.openmercato.com/contact",
         "variant": null
       },
       {
-        "id": 11,
+        "id": 18,
         "label": "GitHub",
         "url": "https://github.com/open-mercato/open-mercato",
         "variant": "is-github"
       }
     ],
     "sandbox": {
-      "id": 12,
+      "id": 19,
       "label": "Launch sandbox",
       "url": "https://app.openmercatocloud.com/signup?template=mercato",
       "variant": null

@@ -49,12 +49,14 @@ export function words(text: string): string[] {
 }
 
 /**
- * Lines every page shares at its start (the navbar) and its end (the footer), from the visible text of several pages:
- * the longest common line prefix and suffix. Needs at least two pages.
+ * What every page shares at its start (the navbar) and its end (the footer), from the visible text of several pages:
+ * the longest common prefix and suffix of their word streams, as counts of words. Words, not lines: a page that
+ * renders the menu through React splits a label such as "Orders & quotes" over three lines, and the other pages keep
+ * it on one. Needs at least two pages.
  */
 export function chromeOf(pages: readonly (readonly string[])[]): { prefix: number; suffix: number } {
   if (pages.length < 2) return { prefix: 0, suffix: 0 }
-  const [first, ...rest] = pages as [readonly string[], ...(readonly string[])[]]
+  const [first, ...rest] = pages.map((p) => words(p.join('\n'))) as [string[], ...string[][]]
   let prefix = first.length
   let suffix = first.length
   for (const p of rest) {
@@ -68,10 +70,25 @@ export function chromeOf(pages: readonly (readonly string[])[]): { prefix: numbe
   return { prefix, suffix }
 }
 
-/** Visible lines of a page without the navbar and footer, blank lines dropped. */
+/**
+ * Visible lines of a page without the navbar and footer, blank lines dropped: whole lines go from each end until the
+ * shared words are used up (a line of symbols among them goes too; a line that holds more words than are left stays).
+ */
 export function contentLines(lines: readonly string[], chrome: { prefix: number; suffix: number }): string[] {
+  let start = 0
+  for (let left = chrome.prefix; left > 0 && start < lines.length; start++) {
+    const n = words(lines[start]!).length
+    if (n > left) break
+    left -= n
+  }
+  let end = lines.length
+  for (let left = chrome.suffix; left > 0 && end > start; end--) {
+    const n = words(lines[end - 1]!).length
+    if (n > left) break
+    left -= n
+  }
   return lines
-    .slice(chrome.prefix, lines.length - chrome.suffix)
+    .slice(start, end)
     .map((l) => l.replace(/[ \t]+/g, ' ').trim())
     .filter((l) => l !== '')
 }

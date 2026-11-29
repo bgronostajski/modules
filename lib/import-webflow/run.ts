@@ -15,7 +15,7 @@ import {
   type WwwCollection,
 } from '../schema/www-content.ts'
 import { collectionEntries, WEBFLOW_COLLECTIONS } from './collections.ts'
-import { emptyReport, guard, ItemText, type Entry, type Report, type RunCtx } from './context.ts'
+import { emptyReport, guard, ItemStop, ItemText, type Entry, type Report, type RunCtx } from './context.ts'
 import { buildDocsMap, DOCS_SITEMAP_URL, REDIRECTS_HEADER, sitemapPaths, type DocsMap } from './docs-map.ts'
 import { readExport, type WebflowExport, type WfPage } from './export.ts'
 import { align, chromeOf, contentLines, isLandingDom, landingEntry, parseLanding } from './landing.ts'
@@ -33,6 +33,7 @@ import {
   type Plan,
 } from './output.ts'
 import { pageEntry, pageSkipReason, pageSlug } from './pages.ts'
+import { ConvertError } from './richtext.ts'
 
 export interface ImportOptions {
   /** The export directory (webflow-raw/, strony/). */
@@ -84,6 +85,9 @@ async function docsSitemap(opts: ImportOptions): Promise<string> {
   return xml
 }
 
+/** A media failure that says the file is gone from Webflow, as loadMedia words it. */
+const MEDIA_GONE_RE = /: HTTP (?:403|404|410)$/
+
 const wants = (opts: ImportOptions, c: WwwCollection) => !opts.only || opts.only.has(c)
 
 /** Static pages with their visible text, and the lines all of them share (navbar, footer). */
@@ -100,7 +104,18 @@ function pageTexts(exp: WebflowExport): { chrome: { prefix: number; suffix: numb
 export async function runImport(opts: ImportOptions): Promise<ImportResult> {
   const exp = readExport(opts.exportDir)
   const report = emptyReport()
-  const media = new MediaRegistry(knownMedia(readManifest(opts.target).files))
+  const previous = readManifest(opts.target).files
+  const media = new MediaRegistry(knownMedia(previous))
+  /**
+   * A page file that exists and that no run wrote: a person wrote it (the published pages of www/content/pages), and
+   * the importer leaves it alone unless --force names it. It is reported as kept, not as a conflict or a stop.
+   */
+  const handWritten = (slug: string) => {
+    const path = `www/content/pages/${slug}.yaml`
+    return existsSync(join(opts.target, path)) && !previous.some((e) => e.path === path) && !opts.force.has(path)
+  }
+  /** The hand-written pages the importer could build: their media are loaded, their file is not written. */
+  const handPages = new Set<string>()
   let docs: DocsMap | undefined
   const docsItems = exp.collections.get('docs')?.items ?? []
   if (docsItems.length > 0) docs = buildDocsMap(docsItems, sitemapPaths(await docsSitemap(opts)))
@@ -150,10 +165,18 @@ export async function runImport(opts: ImportOptions): Promise<ImportResult> {
       report.notes.push({ item: `pages/${slug}`, note: `not imported: ${skip}` })
       continue
     }
-    const e = guard(ctx, `pages/${slug}`, () =>
-      pageEntry(ctx, page, nodes, lines ? contentLines(lines, chrome) : undefined),
-    )
-    if (e) entries.push(e)
+    try {
+      entries.push(pageEntry(ctx, page, nodes, lines ? contentLines(lines, chrome) : undefined))
+      if (handWritten(slug)) {
+        handPages.add(`pages/${slug}`)
+        report.kept.push({ item: `pages/${slug}`, why: 'the file is hand-written; only its media are loaded' })
+      }
+    } catch (err) {
+      if (!(err instanceof ConvertError || err instanceof ItemStop)) throw err
+      // what stops a page the importer would write does not stop a hand-written one: its file is the page
+      if (handWritten(slug)) report.kept.push({ item: `pages/${slug}`, why: err.message })
+      else report.stopped.push({ item: `pages/${slug}`, why: err.message })
+    }
   }
   // hreflang: a landing in another locale names the English landing about the same competitor
   for (const l of landings) {
@@ -212,18 +235,31 @@ export async function runImport(opts: ImportOptions): Promise<ImportResult> {
       }),
     ),
   )
+  // a draft of a Webflow collection whose media are gone (the CDN answers 403, 404 or 410) is skipped, not stopped:
+  // nobody sees it, and a draft left behind with files deleted from the asset library would stop every run. Any other
+  // failure (a server error, a cache miss offline, a wrong type) may pass, so it stops the draft like any item. A page
+  // is always written as a draft, so not it
+  const webflowDrafts = new Set(
+    entries.filter((e) => e.draft && e.collection !== 'pages').map((e) => `${e.collection}/${e.id}`),
+  )
   const stoppedItems = new Set<string>()
   for (const f of failed.sort((a, b) => (a.message < b.message ? -1 : 1))) {
     for (const u of [...f.users].sort()) {
       stoppedItems.add(u)
-      report.stopped.push({ item: u, why: `media ${f.message}` })
+      if (webflowDrafts.has(u) && MEDIA_GONE_RE.test(f.message))
+        report.skipped.push({ item: u, why: `a draft whose media fail: ${f.message}` })
+      else report.stopped.push({ item: u, why: `media ${f.message}` })
     }
   }
-  // an item stopped for any reason (converter, schema, media) writes no media of its own
-  for (const st of report.stopped) stoppedItems.add(st.item)
-  const kept = entries.filter((e) => !stoppedItems.has(`${e.collection}/${e.id}`))
+  // an item stopped for any reason (converter, schema, media) writes no media of its own; nor does a page kept as
+  // its hand-written file
+  for (const st of [...report.stopped, ...report.kept]) if (!handPages.has(st.item)) stoppedItems.add(st.item)
+  const written = entries.filter((e) => {
+    const item = `${e.collection}/${e.id}`
+    return !stoppedItems.has(item) && !handPages.has(item)
+  })
   for (const e of entries) {
-    if (kept.includes(e)) continue
+    if (written.includes(e)) continue
     const c = report.counts.get(e.collection)!
     c.entries--
     if (e.draft) c.drafts--
@@ -247,7 +283,7 @@ export async function runImport(opts: ImportOptions): Promise<ImportResult> {
     }
   }
 
-  files.push(...(await serialize(kept, exp, docs, opts.repoRoot, opts.target, report)))
+  files.push(...(await serialize(written, exp, docs, opts.repoRoot, opts.target, report)))
   const ownedDirs = ownedPrefixes(opts.only)
   const owned = (e: ManifestEntry) => ownedDirs === undefined || ownedDirs.some((p) => e.path.startsWith(p))
   const plan = await planOutput(opts.target, opts.repoRoot, files, owned, opts.force)

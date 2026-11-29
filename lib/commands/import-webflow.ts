@@ -110,13 +110,15 @@ export default async function importWebflow(ctx: CommandContext): Promise<number
     mkdirSync(join(out, 'import-webflow'), { recursive: true })
     writeFileSync(join(out, 'import-webflow', 'report.md'), report)
     const counts = [...result.report.counts.values()].reduce((n, c) => n + c.entries, 0)
-    const summary = `import-webflow: ${counts} entries, ${result.report.stopped.length} stopped, ${result.media.files} media files (${result.media.bytes} bytes)`
+    const summary = `import-webflow: ${counts} entries, ${result.report.stopped.length} stopped, ${result.report.skipped.length} drafts skipped, ${result.media.files} media files (${result.media.bytes} bytes)`
     if (ctx.flags.json)
       console.log(
         JSON.stringify({
           exitCode: result.exitCode,
           differs: result.differs,
           stopped: result.report.stopped,
+          skipped: result.report.skipped,
+          kept: result.report.kept,
           counts: Object.fromEntries(result.report.counts),
           media: result.media,
         }),

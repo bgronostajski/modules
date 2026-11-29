@@ -32,6 +32,10 @@ export interface Report {
   counts: Map<string, { entries: number; drafts: number }>
   /** Items the run did not write, with the reason (a converter stop, an invalid entry). */
   stopped: { item: string; why: string }[]
+  /** Drafts of Webflow that cannot be imported (a slug that is not a slug, media that fail): not written, not a stop. */
+  skipped: { item: string; why: string }[]
+  /** Hand-written pages the importer cannot build: the file stays as it is, and that is not a stop either. */
+  kept: { item: string; why: string }[]
   /** Items written with something a person should look at. */
   notes: { item: string; note: string }[]
   dashes: number
@@ -47,6 +51,8 @@ export function emptyReport(): Report {
   return {
     counts: new Map(),
     stopped: [],
+    skipped: [],
+    kept: [],
     notes: [],
     dashes: 0,
     invisible: 0,

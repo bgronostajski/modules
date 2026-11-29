@@ -7,6 +7,7 @@ import {
   SLUG_RE,
   type WwwCollection,
 } from '../schema/www-content.ts'
+import { extractCaseHero } from './case-hero.ts'
 import { compact, guard, ItemStop, ItemText, validate, type Entry, type RunCtx } from './context.ts'
 import { itemKey, optionNames, requireFields, type WfCollection, type WfItem } from './export.ts'
 import { youTubeId } from './richtext.ts'
@@ -249,6 +250,11 @@ export function collectionEntries(ctx: RunCtx, only: ReadonlySet<WwwCollection> 
         ctx.report.notes.push({ item: name, note: 'archived in Webflow, not imported' })
         continue
       }
+      if (item.isDraft && !SLUG_RE.test(slug)) {
+        // a draft nobody can publish under this address: reported and left out, the run goes on
+        ctx.report.skipped.push({ item: name, why: `a draft whose slug "${slug}" is not a slug` })
+        continue
+      }
       const entry = guard(ctx, name, () => {
         if (!SLUG_RE.test(slug)) throw new ItemStop(`the slug "${slug}" is not a slug`)
         const t = new ItemText(ctx, name, target.media, false)
@@ -350,7 +356,7 @@ const WRITERS: Partial<Record<WwwCollection, Writer>> = {
         title: r.required('name'),
         description: r.required('short-description'),
         date,
-        updated: updatedAfter(date, r.item.lastPublished),
+        updated: updatedAfter(date, r.item.lastUpdated),
         author: r.ref('author'),
         category: r.ref('category'),
         featured: r.f.featured === true,
@@ -400,7 +406,8 @@ const WRITERS: Partial<Record<WwwCollection, Writer>> = {
       heroVideo = youTubeId(video.url)
       if (heroVideo === undefined) throw new ItemStop(`hero-video ${video.url} is not a YouTube address`)
     }
-    const body = r.markdown('case-content')
+    const { html, hero } = extractCaseHero(String(r.f['case-content'] ?? ''))
+    const body = r.t.markdown(html, 'strict')
     return base(
       r,
       'caseStudies',
@@ -411,6 +418,9 @@ const WRITERS: Partial<Record<WwwCollection, Writer>> = {
         heading: r.required('main-heading'),
         description: r.required('short-description'),
         thumbnail: r.image('thumbnail'),
+        heroImage: hero ? { src: r.t.media(hero.url), alt: r.t.text(hero.alt) } : undefined,
+        heroBackground: hero?.background,
+        heroBox: hero?.box,
         heroVideo,
         deliveredBy,
         deliveredByUrl,

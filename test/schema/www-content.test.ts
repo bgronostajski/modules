@@ -347,6 +347,31 @@ describe('lib/schema/www-content.ts (www site migration, Data Model)', () => {
     expect(Seo.safeParse({ title: 'x' }).success).toBe(false)
   })
 
+  it('takes an optional description for a shared link, never an empty one', () => {
+    expect(Seo.parse({ ...seo, ogDescription: 'For a shared link.' }).ogDescription).toBe('For a shared link.')
+    expect(Seo.parse(seo).ogDescription).toBeUndefined()
+    expect(Seo.safeParse({ ...seo, ogDescription: ' ' }).success).toBe(false)
+    // the override of a blog post takes it too
+    const blog = wwwSchemas().blog
+    expect(blog.safeParse({ ...(VALID.blog as object), seo: { ogDescription: 'For a shared link.' } }).success).toBe(
+      true,
+    )
+  })
+
+  it('takes an aside and a text link on a block item, and neither alone makes an item', () => {
+    const link = { label: 'Roadmap', href: 'https://github.com/open-mercato/open-mercato' }
+    const block = (item: unknown) => PageBlock.safeParse({ type: 'features', items: [item] })
+    const r = block({ title: 'Enterprise', aside: 'Ask for a [discount](/contact).', link })
+    expect(r.success).toBe(true)
+    expect(
+      block({ title: 'Enterprise', link: { ...link, tracking: { placement: 'pricing', action: 'roadmap' } } }).success,
+    ).toBe(true)
+    expect(block({ title: 'Enterprise', aside: '' }).success).toBe(false)
+    expect(block({ title: 'Enterprise', link: { label: 'Roadmap', href: 'roadmap' } }).success).toBe(false)
+    expect(block({ aside: 'A discount.' }).success).toBe(false)
+    expect(block({ link }).success).toBe(false)
+  })
+
   it('labels the partner budgets exactly as Webflow names its options (parity)', () => {
     expect(Object.values(PARTNER_BUDGET_LABELS)).toEqual([
       'Under $10,000',

@@ -113,9 +113,12 @@ export function isoUtc(value: string | null | undefined): string | undefined {
 
 const DAY_MS = 24 * 60 * 60 * 1000
 
-/** `updated` is set only when the last publication is more than one day after `date`. */
-export function updatedAfter(date: string, lastPublished: string | null | undefined): string | undefined {
-  const last = isoUtc(lastPublished)
+/**
+ * `updated` is set only when the item's last edit (Webflow `lastUpdated`) is more than one day after `date`. Not
+ * `lastPublished`: a publish of the whole site moves that on every item, edited or not.
+ */
+export function updatedAfter(date: string, lastUpdated: string | null | undefined): string | undefined {
+  const last = isoUtc(lastUpdated)
   if (!last) return undefined
   return new Date(last).getTime() - new Date(date).getTime() > DAY_MS ? last : undefined
 }

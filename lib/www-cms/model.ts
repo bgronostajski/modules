@@ -112,8 +112,8 @@ const anchor = str('id', 'anchor')
 // Components, in the key order of the files
 
 export const COMPONENTS: Readonly<Record<string, readonly Field[]>> = {
-  'shared.seo': [str('title'), text('description'), media('ogImage'), bool('noindex')],
-  'shared.seo-override': [str('title'), text('description'), media('ogImage'), bool('noindex')],
+  'shared.seo': [str('title'), text('description'), text('ogDescription'), media('ogImage'), bool('noindex')],
+  'shared.seo-override': [str('title'), text('description'), text('ogDescription'), media('ogImage'), bool('noindex')],
   'shared.image': [media('src', 'file'), str('alt'), bool('decorative'), int('width'), int('height')],
   'shared.cta': [
     str('label'),
@@ -137,11 +137,13 @@ export const COMPONENTS: Readonly<Record<string, readonly Field[]>> = {
     str('title'),
     image('icon'),
     md('body'),
+    md('aside'),
     lines('points'),
     md('note'),
     str('video'),
     image('image'),
     cta('cta'),
+    cta('link'),
   ],
 
   // landings
@@ -374,8 +376,16 @@ export const COMPONENTS: Readonly<Record<string, readonly Field[]>> = {
 
   // single types
   'nav.link': [str('label'), str('url'), enumeration('variant')],
-  'nav.item': [str('label'), str('url'), str('run'), text('description'), enumeration('icon')],
-  'nav.menu': [str('label'), many('items', 'nav.item')],
+  'nav.item': [str('label'), str('url'), text('description'), enumeration('icon')],
+  'nav.panel-link': [str('label'), str('url'), str('run'), bool('external')],
+  'nav.group': [str('heading'), many('links', 'nav.panel-link')],
+  // a menu holds either `items` (icon rows) or `groups` and `utilities` (the mega panel); the other lists are empty
+  'nav.menu': [
+    str('label'),
+    many('items', 'nav.item'),
+    many('groups', 'nav.group'),
+    many('utilities', 'nav.panel-link'),
+  ],
   'footer.group': [str('label'), many('links', 'nav.link')],
   'landing.template-marks': [str('yes'), str('no'), str('build')],
   'landing.template-words': [
@@ -499,6 +509,9 @@ export const TYPES: readonly StrapiType[] = [
       str('heading'),
       text('description'),
       image('thumbnail'),
+      image('heroImage'),
+      str('heroBackground'),
+      enumeration('heroBox'),
       str('heroVideo'),
       ref('deliveredBy', 'partner'),
       str('deliveredByUrl'),

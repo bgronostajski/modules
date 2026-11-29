@@ -20,6 +20,7 @@
         "id": 69,
         "title": "Alternatywa dla BaseLinkera - własne procesy zamówień | Open Mercato",
         "description": "Porównaj Base (BaseLinker) z Open Mercato. Własne procesy zamówień, kontrola kodu i plan migracji obejmujący integracje, dane oraz obsługę wysyłek.",
+        "ogDescription": null,
         "noindex": null,
         "ogImage": null
       },

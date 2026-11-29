@@ -58,6 +58,9 @@
           "publishedAt": "2026-11-28T01:33:25.112Z"
         }
       },
+      "heroImage": null,
+      "heroBackground": null,
+      "heroBox": null,
       "deliveredBy": {
         "id": 45,
         "documentId": "mvc036i36d7r9e9w16gih2y3",

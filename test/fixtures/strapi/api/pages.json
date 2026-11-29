@@ -5,14 +5,15 @@
       "documentId": "jxok01ssu3c86obvrcsq24hb",
       "slug": "pricing",
       "webflowId": null,
-      "siteCta": null,
+      "siteCta": false,
       "createdAt": "2026-11-28T01:34:37.581Z",
       "updatedAt": "2026-11-28T01:34:37.581Z",
       "publishedAt": "2026-11-28T01:34:37.604Z",
       "seo": {
         "id": 128,
         "title": "Pricing | Open Mercato",
-        "description": "Compare Open Mercato Free, Enterprise and Custom. Build on the MIT core, add enterprise identity and agent approvals, or plan a managed rollout.",
+        "description": "Build with the free MIT core or start Enterprise at €1,200 net per month for three months with Open Mercato Cloud access. Compare licensing and support.",
+        "ogDescription": "Compare Free, Enterprise and Custom. Enterprise starts at €1,200 net per month for the first three months.",
         "noindex": null,
         "ogImage": null
       },
@@ -28,12 +29,12 @@
           "layout": "pricing-hero",
           "label": null,
           "eyebrow": null,
-          "title": "Pricing",
-          "lead": "Build on the open-source core for free. Add Enterprise for identity controls, governed AI workflows and direct support when your team needs to patch or upgrade.",
+          "title": "On-prem pricing",
+          "lead": "All three plans let you run Open Mercato on your own infrastructure, in your data center or your cloud account. The Enterprise roadmap includes deployment packages for AWS, Azure and Google Cloud.",
           "note": null,
           "video": null,
           "primary": {
-            "id": 465,
+            "id": 469,
             "label": "Compare plans ↓",
             "href": "#compare-plans",
             "trackingPlacement": null,
@@ -59,109 +60,184 @@
           "secondary": null,
           "items": [
             {
-              "id": 360,
+              "id": 363,
               "eyebrow": "€0",
               "title": "Free",
               "body": "MIT license · Self-hosted\n\nFor teams building their own CRM, warehouse system or custom business app.",
+              "aside": null,
               "note": "Included in the core",
               "video": null,
               "icon": null,
               "points": [
                 {
-                  "id": 604,
+                  "id": 643,
                   "text": "CRM, sales and product catalog modules"
                 },
                 {
-                  "id": 605,
+                  "id": 644,
                   "text": "Workflows and business rules"
                 },
                 {
-                  "id": 606,
+                  "id": 645,
                   "text": "Tenant isolation and role-based access"
                 },
                 {
-                  "id": 607,
+                  "id": 646,
                   "text": "REST APIs and permission-aware MCP tools"
                 }
               ],
               "image": null,
               "cta": {
-                "id": 466,
+                "id": 470,
                 "label": "Get the free core",
                 "href": "https://github.com/open-mercato/open-mercato",
                 "trackingPlacement": "pricing",
                 "trackingAction": "free"
-              }
+              },
+              "link": null
             },
             {
-              "id": 361,
-              "eyebrow": "From €3,000",
+              "id": 364,
+              "eyebrow": "€1,200",
               "title": "Enterprise",
-              "body": "EUR net / month · One licensed project\n\nGet the enterprise modules, priority technical support and security fixes for supported versions of Core and Enterprise.",
+              "body": "Net per month for 3 months. Then €3,000/month for annual revenue up to €25M. Custom quote above €25M.\n\nOne project, unlimited modules, unlimited users. Open Mercato Cloud access is included for the first three months.",
+              "aside": "Smaller companies, startups and pilot projects can request a special discount.",
               "note": "Included with the license",
               "video": null,
               "icon": null,
               "points": [
                 {
-                  "id": 608,
+                  "id": 647,
                   "text": "Single sign-on, directory sync and enforced MFA"
                 },
                 {
-                  "id": 609,
+                  "id": 648,
                   "text": "Security fix emails and self-service upgrade packages"
                 },
                 {
-                  "id": 610,
-                  "text": "Agent Orchestrator with human approvals"
+                  "id": 649,
+                  "text": "Agentic Workflows with human approvals"
                 },
                 {
-                  "id": 611,
+                  "id": 650,
                   "text": "Record locking to prevent conflicting edits"
+                },
+                {
+                  "id": 651,
+                  "text": "Encrypted database backups, isolated restores and protected key rotation"
                 }
               ],
               "image": null,
               "cta": {
-                "id": 467,
-                "label": "Talk to sales",
+                "id": 471,
+                "label": "Contact us",
                 "href": "/contact",
                 "trackingPlacement": "pricing",
                 "trackingAction": "enterprise"
+              },
+              "link": {
+                "id": 472,
+                "label": "Enterprise roadmap on GitHub",
+                "href": "https://github.com/open-mercato/open-mercato/blob/main/packages/enterprise/ROADMP.md",
+                "trackingPlacement": null,
+                "trackingAction": null
               }
             },
             {
-              "id": 362,
-              "eyebrow": "By quote",
+              "id": 365,
+              "eyebrow": "Let’s talk",
               "title": "Custom",
-              "body": "License and services quoted separately\n\nAgree on coverage for a larger deployment. Add hands-on engineering services to any Enterprise subscription, at purchase or later.",
-              "note": "Services you can commission",
+              "body": "License and services quoted separately\n\nUse commercial modules across projects or in a SaaS product you sell to customers. Companies above €25M in annual revenue can request a tailored quote.",
+              "aside": null,
+              "note": "Options for your agreement",
               "video": null,
               "icon": null,
               "points": [
                 {
-                  "id": 612,
-                  "text": "A pre-deployment architecture audit"
+                  "id": 652,
+                  "text": "Multi-project license"
                 },
                 {
-                  "id": 613,
-                  "text": "Security and performance reviews"
+                  "id": 653,
+                  "text": "SaaS license for your own product"
                 },
                 {
-                  "id": 614,
-                  "text": "Managed upgrades and go-live reviews"
+                  "id": 654,
+                  "text": "Certified LTS release with long-term support for a specific version"
                 },
                 {
-                  "id": 615,
-                  "text": "A dedicated contact through launch"
+                  "id": 655,
+                  "text": "Optional architecture reviews, managed upgrades and launch support"
                 }
               ],
               "image": null,
               "cta": {
-                "id": 468,
-                "label": "Let’s talk",
+                "id": 473,
+                "label": "Contact us",
                 "href": "/contact",
                 "trackingPlacement": "pricing",
                 "trackingAction": "custom"
-              }
+              },
+              "link": null
+            }
+          ],
+          "__component": "block.features"
+        },
+        {
+          "id": 77,
+          "layout": "pricing-adds",
+          "anchor": "enterprise-coverage",
+          "label": null,
+          "eyebrow": null,
+          "title": "What Enterprise adds",
+          "lead": null,
+          "body": null,
+          "note": null,
+          "image": null,
+          "primary": null,
+          "secondary": null,
+          "items": [
+            {
+              "id": 366,
+              "eyebrow": null,
+              "title": "Control who gets in",
+              "body": "Connect your company directory, sync accounts and require multi-factor authentication.",
+              "aside": null,
+              "note": null,
+              "video": null,
+              "icon": null,
+              "points": [],
+              "image": null,
+              "cta": null,
+              "link": null
+            },
+            {
+              "id": 367,
+              "eyebrow": null,
+              "title": "Decide when an agent needs approval",
+              "body": "Let an agent handle a workflow step. Route uncertain results to a reviewer and keep a record of what happened.",
+              "aside": null,
+              "note": null,
+              "video": null,
+              "icon": null,
+              "points": [],
+              "image": null,
+              "cta": null,
+              "link": null
+            },
+            {
+              "id": 368,
+              "eyebrow": null,
+              "title": "Patch on your own schedule",
+              "body": "When a security fix is ready for your supported version, we email your team. You can apply the fix before the next public release.",
+              "aside": null,
+              "note": null,
+              "video": null,
+              "icon": null,
+              "points": [],
+              "image": null,
+              "cta": null,
+              "link": null
             }
           ],
           "__component": "block.features"
@@ -181,229 +257,436 @@
           "secondary": null,
           "items": [
             {
-              "id": 351,
+              "id": 369,
               "eyebrow": null,
-              "title": "What you get",
+              "title": "Feature",
               "body": null,
+              "aside": null,
               "note": null,
               "video": null,
               "icon": null,
               "points": [
                 {
-                  "id": 616,
+                  "id": 656,
                   "text": "Free"
                 },
                 {
-                  "id": 617,
+                  "id": 657,
                   "text": "Enterprise"
                 },
                 {
-                  "id": 618,
+                  "id": 658,
                   "text": "Custom"
                 }
               ],
               "image": null,
-              "cta": null
+              "cta": null,
+              "link": null
             },
             {
-              "id": 352,
+              "id": 370,
               "eyebrow": null,
-              "title": "Production use",
+              "title": "Commercial use of the MIT core",
               "body": null,
+              "aside": null,
               "note": null,
               "video": null,
               "icon": null,
               "points": [
                 {
-                  "id": 619,
-                  "text": "MIT core"
+                  "id": 659,
+                  "text": "yes"
                 },
                 {
-                  "id": 620,
-                  "text": "Core and commercial modules"
+                  "id": 660,
+                  "text": "yes"
                 },
                 {
-                  "id": 621,
-                  "text": "Core and commercial modules"
+                  "id": 661,
+                  "text": "yes"
                 }
               ],
               "image": null,
-              "cta": null
+              "cta": null,
+              "link": null
             },
             {
-              "id": 353,
+              "id": 371,
               "eyebrow": null,
-              "title": "Users",
+              "title": "Projects using commercial modules",
               "body": null,
+              "aside": null,
               "note": null,
               "video": null,
               "icon": null,
               "points": [
                 {
-                  "id": 622,
+                  "id": 662,
+                  "text": "Core only"
+                },
+                {
+                  "id": 663,
+                  "text": "One project"
+                },
+                {
+                  "id": 664,
+                  "text": "Multi-project license available"
+                }
+              ],
+              "image": null,
+              "cta": null,
+              "link": null
+            },
+            {
+              "id": 372,
+              "eyebrow": null,
+              "title": "SaaS license for commercial modules",
+              "body": null,
+              "aside": null,
+              "note": null,
+              "video": null,
+              "icon": null,
+              "points": [
+                {
+                  "id": 665,
+                  "text": "Core only"
+                },
+                {
+                  "id": 666,
+                  "text": "no"
+                },
+                {
+                  "id": 667,
+                  "text": "Available by agreement"
+                }
+              ],
+              "image": null,
+              "cta": null,
+              "link": null
+            },
+            {
+              "id": 373,
+              "eyebrow": null,
+              "title": "Certified LTS release",
+              "body": null,
+              "aside": null,
+              "note": null,
+              "video": null,
+              "icon": null,
+              "points": [
+                {
+                  "id": 668,
+                  "text": "no"
+                },
+                {
+                  "id": 669,
+                  "text": "no"
+                },
+                {
+                  "id": 670,
+                  "text": "Available by agreement"
+                }
+              ],
+              "image": null,
+              "cta": null,
+              "link": null
+            },
+            {
+              "id": 374,
+              "eyebrow": null,
+              "title": "Unlimited users",
+              "body": null,
+              "aside": null,
+              "note": null,
+              "video": null,
+              "icon": null,
+              "points": [
+                {
+                  "id": 671,
                   "text": "Unlimited"
                 },
                 {
-                  "id": 623,
-                  "text": "Unlimited per licensed project"
+                  "id": 672,
+                  "text": "Per licensed project"
                 },
                 {
-                  "id": 624,
-                  "text": "Unlimited per licensed project"
+                  "id": 673,
+                  "text": "Per licensed project"
                 }
               ],
               "image": null,
-              "cta": null
+              "cta": null,
+              "link": null
             },
             {
-              "id": 354,
+              "id": 375,
               "eyebrow": null,
-              "title": "Software upgrades",
+              "title": "Role-based access and tenant isolation",
               "body": null,
+              "aside": null,
               "note": null,
               "video": null,
               "icon": null,
               "points": [
                 {
-                  "id": 625,
-                  "text": "Your team applies public core releases"
+                  "id": 674,
+                  "text": "yes"
                 },
                 {
-                  "id": 626,
-                  "text": "Your team or partner applies the supplied upgrade packages"
+                  "id": 675,
+                  "text": "yes"
                 },
                 {
-                  "id": 627,
-                  "text": "Assisted or managed upgrades by separate agreement"
+                  "id": 676,
+                  "text": "yes"
                 }
               ],
               "image": null,
-              "cta": null
+              "cta": null,
+              "link": null
             },
             {
-              "id": 355,
+              "id": 376,
+              "eyebrow": null,
+              "title": "Workflows and MCP tools",
+              "body": null,
+              "aside": null,
+              "note": null,
+              "video": null,
+              "icon": null,
+              "points": [
+                {
+                  "id": 677,
+                  "text": "yes"
+                },
+                {
+                  "id": 678,
+                  "text": "yes"
+                },
+                {
+                  "id": 679,
+                  "text": "yes"
+                }
+              ],
+              "image": null,
+              "cta": null,
+              "link": null
+            },
+            {
+              "id": 377,
+              "eyebrow": null,
+              "title": "SSO, directory sync and enforced MFA",
+              "body": null,
+              "aside": null,
+              "note": null,
+              "video": null,
+              "icon": null,
+              "points": [
+                {
+                  "id": 680,
+                  "text": "no"
+                },
+                {
+                  "id": 681,
+                  "text": "yes"
+                },
+                {
+                  "id": 682,
+                  "text": "yes"
+                }
+              ],
+              "image": null,
+              "cta": null,
+              "link": null
+            },
+            {
+              "id": 378,
+              "eyebrow": null,
+              "title": "Agentic Workflows with human approvals",
+              "body": null,
+              "aside": null,
+              "note": null,
+              "video": null,
+              "icon": null,
+              "points": [
+                {
+                  "id": 683,
+                  "text": "no"
+                },
+                {
+                  "id": 684,
+                  "text": "yes"
+                },
+                {
+                  "id": 685,
+                  "text": "yes"
+                }
+              ],
+              "image": null,
+              "cta": null,
+              "link": null
+            },
+            {
+              "id": 379,
+              "eyebrow": null,
+              "title": "Record locking and editing indicators",
+              "body": null,
+              "aside": null,
+              "note": null,
+              "video": null,
+              "icon": null,
+              "points": [
+                {
+                  "id": 686,
+                  "text": "no"
+                },
+                {
+                  "id": 687,
+                  "text": "yes"
+                },
+                {
+                  "id": 688,
+                  "text": "yes"
+                }
+              ],
+              "image": null,
+              "cta": null,
+              "link": null
+            },
+            {
+              "id": 380,
+              "eyebrow": null,
+              "title": "Security fix emails for supported releases",
+              "body": null,
+              "aside": null,
+              "note": null,
+              "video": null,
+              "icon": null,
+              "points": [
+                {
+                  "id": 689,
+                  "text": "no"
+                },
+                {
+                  "id": 690,
+                  "text": "yes"
+                },
+                {
+                  "id": 691,
+                  "text": "yes"
+                }
+              ],
+              "image": null,
+              "cta": null,
+              "link": null
+            },
+            {
+              "id": 381,
+              "eyebrow": null,
+              "title": "Encrypted database backups and isolated restore",
+              "body": null,
+              "aside": null,
+              "note": null,
+              "video": null,
+              "icon": null,
+              "points": [
+                {
+                  "id": 692,
+                  "text": "no"
+                },
+                {
+                  "id": 693,
+                  "text": "yes"
+                },
+                {
+                  "id": 694,
+                  "text": "yes"
+                }
+              ],
+              "image": null,
+              "cta": null,
+              "link": null
+            },
+            {
+              "id": 382,
+              "eyebrow": null,
+              "title": "Protected encryption key rotation",
+              "body": null,
+              "aside": null,
+              "note": null,
+              "video": null,
+              "icon": null,
+              "points": [
+                {
+                  "id": 695,
+                  "text": "no"
+                },
+                {
+                  "id": 696,
+                  "text": "yes"
+                },
+                {
+                  "id": 697,
+                  "text": "yes"
+                }
+              ],
+              "image": null,
+              "cta": null,
+              "link": null
+            },
+            {
+              "id": 383,
+              "eyebrow": null,
+              "title": "Upgrades and managed service",
+              "body": null,
+              "aside": null,
+              "note": null,
+              "video": null,
+              "icon": null,
+              "points": [
+                {
+                  "id": 698,
+                  "text": "Public core releases"
+                },
+                {
+                  "id": 699,
+                  "text": "Upgrade packages"
+                },
+                {
+                  "id": 700,
+                  "text": "Upgrade packages. Managed upgrades quoted separately."
+                }
+              ],
+              "image": null,
+              "cta": null,
+              "link": null
+            },
+            {
+              "id": 384,
               "eyebrow": null,
               "title": "Technical support",
               "body": null,
+              "aside": null,
               "note": null,
               "video": null,
               "icon": null,
               "points": [
                 {
-                  "id": 628,
-                  "text": "Community channels"
+                  "id": 701,
+                  "text": "Community"
                 },
                 {
-                  "id": 629,
-                  "text": "Priority support for Core and Enterprise. Basic covers 5 active issues at a time."
+                  "id": 702,
+                  "text": "Priority · 5 active issues on Basic"
                 },
                 {
-                  "id": 630,
-                  "text": "Priority support with agreed capacity. Custom module coverage is optional."
+                  "id": 703,
+                  "text": "Priority · agreed capacity"
                 }
               ],
               "image": null,
-              "cta": null
-            },
-            {
-              "id": 356,
-              "eyebrow": null,
-              "title": "Security fixes",
-              "body": null,
-              "note": null,
-              "video": null,
-              "icon": null,
-              "points": [
-                {
-                  "id": 631,
-                  "text": "Follow public releases and apply the relevant fixes."
-                },
-                {
-                  "id": 632,
-                  "text": "We email your team when a security fix is available for your supported release. You can apply it before the next public release."
-                },
-                {
-                  "id": 633,
-                  "text": "The same security notifications and fixes. Hands-on rollout can be scoped separately."
-                }
-              ],
-              "image": null,
-              "cta": null
-            },
-            {
-              "id": 357,
-              "eyebrow": null,
-              "title": "Identity and access",
-              "body": null,
-              "note": null,
-              "video": null,
-              "icon": null,
-              "points": [
-                {
-                  "id": 634,
-                  "text": "Role-based access and tenant isolation"
-                },
-                {
-                  "id": 635,
-                  "text": "Adds single sign-on, directory provisioning and mandatory MFA"
-                },
-                {
-                  "id": 636,
-                  "text": "Same enterprise identity controls"
-                }
-              ],
-              "image": null,
-              "cta": null
-            },
-            {
-              "id": 358,
-              "eyebrow": null,
-              "title": "AI workflows",
-              "body": null,
-              "note": null,
-              "video": null,
-              "icon": null,
-              "points": [
-                {
-                  "id": 637,
-                  "text": "Build workflows and connect agents through MCP"
-                },
-                {
-                  "id": 638,
-                  "text": "Agent Orchestrator runs agents as workflow steps, routes uncertain results to a human and logs actions."
-                },
-                {
-                  "id": 639,
-                  "text": "Same Agent Orchestrator capabilities"
-                }
-              ],
-              "image": null,
-              "cta": null
-            },
-            {
-              "id": 359,
-              "eyebrow": null,
-              "title": "Concurrent edits",
-              "body": null,
-              "note": null,
-              "video": null,
-              "icon": null,
-              "points": [
-                {
-                  "id": 640,
-                  "text": "Standard record editing"
-                },
-                {
-                  "id": 641,
-                  "text": "Record locking and presence indicators show who is editing a shared record."
-                },
-                {
-                  "id": 642,
-                  "text": "Same collaboration controls"
-                }
-              ],
-              "image": null,
-              "cta": null
+              "cta": null,
+              "link": null
             }
           ],
           "__component": "block.features"
@@ -421,17 +704,22 @@
           "secondary": null,
           "items": [
             {
-              "id": 396,
+              "id": 399,
               "question": "Can I use Free in production?",
               "answer": "Yes. The MIT license lets you build, modify and run commercial applications on the open-source core. You choose the infrastructure and cover its running costs. [Read the MIT license.](https://github.com/open-mercato/open-mercato/blob/main/LICENSE)"
             },
             {
-              "id": 397,
+              "id": 400,
               "question": "How does Enterprise pricing work?",
-              "answer": "Basic starts at €3,000 net per month for companies below €25M in annual revenue. Medium is €10,000 net per month for companies from €25M to €250M. Above €250M, we quote the license individually. Basic and Medium each cover one project with unlimited users and servers. You can buy the license on its own."
+              "answer": "The first three months cost €1,200 net per month and include Open Mercato Cloud access. From month four, Basic is €3,000 net per month for companies with up to €25M in annual revenue. If your annual revenue is above €25M, [contact us for a quote](/contact)."
             },
             {
-              "id": 398,
+              "id": 401,
+              "question": "When do we need a Custom license?",
+              "answer": "You can build your own application with either plan. Enterprise covers one project with unlimited modules and users. Ask for Custom terms if you want to use commercial modules in several projects or sell access to a SaaS product built with them. You can also request a Certified LTS release if you need long-term support for a particular version."
+            },
+            {
+              "id": 402,
               "question": "What happens if we don’t renew?",
               "answer": "If you’ve paid in full and continue usage reporting, you can keep running the retained version in the same project. Your own application code stays in your repository. New enterprise releases, security patches and support end with the subscription. [Read the enterprise terms.](https://github.com/open-mercato/open-mercato/blob/main/packages/enterprise/TERMS.md)"
             }
@@ -453,6 +741,7 @@
         "id": 132,
         "title": "Open Mercato",
         "description": "Meet the people behind Open Mercato, the founders and core developers, and what each of them built before.",
+        "ogDescription": null,
         "noindex": null,
         "ogImage": null
       },

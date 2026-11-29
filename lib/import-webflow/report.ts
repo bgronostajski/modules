@@ -54,6 +54,24 @@ export function renderReport(r: ImportResult, mode: { check: boolean; offline: b
     out.push('')
   }
 
+  if (report.skipped.length > 0) {
+    out.push('## Skipped drafts', '')
+    out.push(
+      'Drafts of Webflow that cannot be imported. Nothing is written for them, and they do not stop the run. A file an earlier run wrote for one stays and is listed as gone.',
+      '',
+    )
+    for (const s of [...report.skipped].sort((a, b) => cmp(a.item, b.item) || cmp(a.why, b.why)))
+      out.push(`- \`${s.item}\`: ${s.why}`)
+    out.push('')
+  }
+
+  if (report.kept.length > 0) {
+    out.push('## Hand-written pages kept', '')
+    out.push('Pages whose file a person wrote. The importer does not write them, and they do not stop the run.', '')
+    for (const k of [...report.kept].sort((a, b) => cmp(a.item, b.item))) out.push(`- \`${k.item}\`: ${k.why}`)
+    out.push('')
+  }
+
   out.push('## Text', '')
   out.push(`- Long dashes replaced (A5): ${report.dashes}.`)
   out.push(`- Invisible characters removed: ${report.invisible}.`)
