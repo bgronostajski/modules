@@ -1,7 +1,7 @@
 {
   "locator": "npm:@northbound-run/channel-cloudflare-email",
   "version": "0.2.0",
-  "computedAt": "2026-11-25T15:15:31Z",
+  "computedAt": "2026-11-29T11:41:57Z",
   "identity": {
     "type": "3rd-party",
     "typeReason": "Owner Northbound-Run is not a public member of open-mercato and not in policy/community.yml.",
@@ -29,7 +29,7 @@
     "receipt": {
       "0.10": "verified",
       "0.9": "verified",
-      "next": "broken"
+      "next": "verified"
     },
     "fit": {
       "0.10": "ok",
@@ -53,7 +53,7 @@
     "declaredVsObserved": {
       "status": "mismatch",
       "notes": [
-        "Built for no tested line; verified on 0.9, 0.10."
+        "Built for no tested line; verified on 0.9, 0.10, next."
       ]
     }
   },
@@ -138,24 +138,21 @@
       "consentText": "Install @northbound-run/channel-cloudflare-email@0.2.0"
     },
     "next": {
-      "decision": "refuse",
+      "decision": "ask",
       "reasons": [
-        {
-          "code": "BROKEN",
-          "text": "Broken at add on next since 8 Nov."
-        },
         {
           "code": "THIRD_PARTY",
           "text": "Third-party code runs with access to all tenants' data."
         }
-      ]
+      ],
+      "consentText": "Install @northbound-run/channel-cloudflare-email@0.2.0"
     }
   },
   "state": "active",
   "recommended": {
     "0.10": "0.2.0",
     "0.9": "0.2.0",
-    "next": null
+    "next": "0.2.0"
   },
   "evaluated": {
     "0.10": "0.2.0",

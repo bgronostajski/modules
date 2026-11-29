@@ -1,7 +1,7 @@
 {
   "locator": "npm:@open-mercato/channel-discord",
   "version": "0.10.1",
-  "computedAt": "2026-11-26T11:41:30Z",
+  "computedAt": "2026-11-29T11:41:57Z",
   "identity": {
     "type": "official",
     "typeReason": "Scope @open-mercato.",
@@ -28,7 +28,7 @@
   "signals": {
     "receipt": {
       "0.10": "verified",
-      "0.9": "untested",
+      "0.9": "harness-red",
       "next": "broken"
     },
     "fit": {
@@ -131,7 +131,7 @@
       "reasons": [
         {
           "code": "NOT_VERIFIED",
-          "text": "No receipt for 0.10.1 on 0.9 yet; the receipt is for 0.9.0 (not judged, 19 Nov)."
+          "text": "Not judged on 0.9: our test app failed on 29 Nov."
         }
       ],
       "consentText": "Install @open-mercato/channel-discord@0.10.1"

@@ -1,7 +1,7 @@
 {
   "locator": "npm:@open-mercato/gateway-autopay",
   "version": "0.10.1",
-  "computedAt": "2026-11-26T11:41:30Z",
+  "computedAt": "2026-11-29T11:41:57Z",
   "identity": {
     "type": "official",
     "typeReason": "Scope @open-mercato.",
@@ -28,7 +28,7 @@
   "signals": {
     "receipt": {
       "0.10": "verified",
-      "0.9": "untested",
+      "0.9": "harness-red",
       "next": "verified"
     },
     "fit": {
@@ -133,7 +133,7 @@
       "reasons": [
         {
           "code": "NOT_VERIFIED",
-          "text": "Not yet tested in a new app on 0.9."
+          "text": "Not judged on 0.9: our test app failed on 29 Nov."
         }
       ],
       "consentText": "Install @open-mercato/gateway-autopay@0.10.1"

@@ -1,7 +1,7 @@
 {
   "locator": "npm:@dainamite/cpq",
   "version": "1.3.0",
-  "computedAt": "2026-11-26T21:41:20Z",
+  "computedAt": "2026-11-29T11:41:57Z",
   "identity": {
     "type": "3rd-party",
     "typeReason": "Owner dainamite-technologies is not a public member of open-mercato and not in policy/community.yml.",
@@ -28,7 +28,7 @@
   "signals": {
     "receipt": {
       "0.10": "verified",
-      "0.9": "quarantine",
+      "0.9": "harness-red",
       "next": "verified"
     },
     "fit": {
@@ -138,7 +138,7 @@
         },
         {
           "code": "NOT_VERIFIED",
-          "text": "Not yet tested in a new app on 0.9. In isolation (empty preset): in the age gate on 23 Nov."
+          "text": "Not judged on 0.9: our test app failed on 29 Nov."
         }
       ],
       "consentText": "Install @dainamite/cpq@1.2.0"
