@@ -5,6 +5,7 @@ import { ROOT, readYaml } from './helpers.ts'
 const pkg = JSON.parse(readFileSync(`${ROOT}/package.json`, 'utf8')) as {
   dependencies: Record<string, string>
   devDependencies: Record<string, string>
+  resolutions: Record<string, string>
   packageManager: string
   scripts: Record<string, string>
 }
@@ -44,6 +45,19 @@ const SPEC_3_3: Record<string, string> = {
   'hast-util-from-html': '2.1.0',
   'mdast-util-to-markdown': '2.2.3',
   'mdast-util-gfm-table': '2.0.1',
+  // the Worker build (2026-11-29-unified-astro-emdash.md, Dependency decision, WP01): the Cloudflare adapter, EmDash
+  // with its Cloudflare integration, the React renderer of the EmDash admin, and the peers they ask the project for
+  // (kysely of @emdash-cms/cloudflare, the React types of @astrojs/react). wrangler stays at 4.149.0, the version the
+  // Pages deploy is checked against (test/validate/workflows.test.ts)
+  '@astrojs/cloudflare': '14.3.4',
+  '@astrojs/react': '7.1.9',
+  emdash: '1.5.0',
+  '@emdash-cms/cloudflare': '1.5.0',
+  react: '19.3.1',
+  'react-dom': '19.3.1',
+  kysely: '0.29.9',
+  '@types/react': '19.3.0',
+  '@types/react-dom': '19.3.0',
 }
 
 describe('repo configuration (spec 3.3, 3.4)', () => {
@@ -53,6 +67,15 @@ describe('repo configuration (spec 3.3, 3.4)', () => {
     for (const v of Object.values(all)) expect(v).toMatch(/^\d+\.\d+\.\d+$/)
     expect(pkg.packageManager).toBe('yarn@4.18.1')
     expect(readFileSync(`${ROOT}/.nvmrc`, 'utf8').trim()).toBe('24.21.0')
+    // the adapter's Vite plugin at the release made for wrangler 4.149.0 (its peer: ^4.149.0); newer ones ask for a
+    // newer wrangler. The other two keep versions out of the lockfile that are older than the ones main has and were
+    // published without provenance (the provenance check of pull requests stops on them): parse5 7 with entities 6
+    // of EmDash's WordPress importer, and detect-libc 2.0.2 of libsql
+    expect(pkg.resolutions).toEqual({
+      '@cloudflare/vite-plugin': '1.63.1',
+      '@emdash-cms/gutenberg-to-portable-text/parse5': '8.1.1',
+      'libsql/detect-libc': '2.1.2',
+    })
   })
 
   it('has the scripts of spec 3.4', () => {
@@ -65,6 +88,13 @@ describe('repo configuration (spec 3.3, 3.4)', () => {
     expect(pkg.scripts.build).toBe('yarn build:run && yarn build:www')
     expect(pkg.scripts['build:run']).toBe('node lib/cli.ts emit --data .data && astro build --outDir dist-run')
     expect(pkg.scripts['build:www']).toBe('astro build --root www')
+    // the Worker build (WP01 of 2026-11-29-unified-astro-emdash.md) is beside `build`, never a part of it
+    expect(pkg.scripts['build:worker']).toBe('astro build --config astro.worker.config.ts')
+    // the built config is named, since no wrangler.jsonc may sit at the root, and the local D1, R2 and KV stay out
+    // of dist-worker/, which each build empties
+    expect(pkg.scripts['dev:worker']).toBe(
+      'wrangler dev --config dist-worker/server/wrangler.json --persist-to .wrangler/state',
+    )
     expect(pkg.scripts.test).toBe('vitest run')
   })
 
@@ -86,10 +116,13 @@ describe('repo configuration (spec 3.3, 3.4)', () => {
     // `.agents/`, `.claude/`, `.npm/`: untracked files the agent sandbox writes into the checkout
     // `.ai/`: the local operator files of the agent pipeline and its task worktrees, never committed
     // `dist-run/`, `dist-www/`: the two builds the merged layout composes dist/ from (lib/emit/pages-merge.ts)
+    // `dist-worker/`, `.emdash/`: the Worker build and the migration list EmDash writes next to it
     expect(lines).toEqual([
       'dist/',
       'dist-run/',
       'dist-www/',
+      'dist-worker/',
+      '.emdash/',
       'out/',
       '.data/',
       'site/.generated/',

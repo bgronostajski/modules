@@ -1,6 +1,8 @@
 dist/
 dist-run/
 dist-www/
+dist-worker/
+.emdash/
 out/
 .data/
 site/.generated/

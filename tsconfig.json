@@ -15,6 +15,6 @@
     "resolveJsonModule": true,
     "skipLibCheck": true
   },
-  "include": ["lib", "site/src", "scripts", "test"],
+  "include": ["lib", "site/src", "src", "scripts", "test"],
   "exclude": ["mcp", "test/fixtures/templates/modules-from-modules-ts"]
 }
