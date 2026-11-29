@@ -752,3 +752,48 @@ describe('links of the merged layout to pages it serves (owner decision of 26 No
     })
   })
 })
+
+// Unified Astro + EmDash spec 2026-11-29, Delta, "A reader moves from a post to Run", as it works today (Step 1.1, on
+// unchanged code): two Astro builds, each with the menu it was built with, composed into one upload.
+describe("today's two builds behind one address (unified spec 2026-11-29, Step 1.1)", () => {
+  /** The shared header as each build writes it: main site pages by their absolute address, Run by its path. */
+  const menu = (extra = ''): string =>
+    `<nav><a href="${ORIGIN}/blog">Blog</a><a href="/run/modules">Modules</a>${extra}</nav>`
+  const post = (nav: string): string => `<link rel="canonical" href="${ORIGIN}/blog-posts/a-post">${nav}<h1>A post</h1>`
+  const modules = (nav: string): string => `<link rel="canonical" href="${ORIGIN}/run/modules">${nav}<h1>Modules</h1>`
+  const served = '<nav><a href="/blog">Blog</a><a href="/run/modules">Modules</a></nav>'
+  let tmp: string
+  let dirs: { www: string; run: string; out: string }
+  beforeEach(() => {
+    tmp = mkdtempSync(join(tmpdir(), 'om-pages-two-builds-'))
+    dirs = { www: join(tmp, 'dist-www'), run: join(tmp, 'dist-run'), out: join(tmp, 'dist') }
+    runBuild(dirs.run)
+    wwwBuild(dirs.www)
+    put(join(dirs.www, 'product.html'), '<a href="/">home</a>')
+    put(join(dirs.www, 'blog.html'), '<a href="/blog-posts/a-post">A post</a>')
+  })
+  afterEach(() => {
+    rmSync(tmp, { recursive: true, force: true })
+  })
+  const at = (f: string): string => readFileSync(join(dirs.out, f), 'utf8')
+
+  it('a post and /run/modules are pages of two builds, at their www addresses, each with its own canonical', () => {
+    put(join(dirs.www, 'blog-posts', 'a-post.html'), post(menu()))
+    put(join(dirs.run, 'run', 'modules.html'), modules(menu()))
+    mergePagesSite(dirs, WWW)
+    // the same menu on both, its links to pages of the upload root relative; the canonical stays on www
+    expect(at('blog-posts/a-post.html')).toBe(post(served))
+    expect(at('run/modules.html')).toBe(modules(served))
+    expect(checkMergedLayout(dirs.out, WWW)).toEqual({ problems: [], pending: [] })
+  })
+
+  it('the menu is fixed when each build runs: the merge copies what it finds and does not reconcile them', () => {
+    put(join(dirs.www, 'blog-posts', 'a-post.html'), post(menu(`<a href="${ORIGIN}/product">Product</a>`)))
+    put(join(dirs.run, 'run', 'modules.html'), modules(menu()))
+    mergePagesSite(dirs, WWW)
+    expect(at('blog-posts/a-post.html')).toBe(post(served.replace('</nav>', '<a href="/product">Product</a></nav>')))
+    expect(at('run/modules.html')).toBe(modules(served))
+    // the layout check reads links, not menus: an upload whose two sections show different menus passes
+    expect(checkMergedLayout(dirs.out, WWW)).toEqual({ problems: [], pending: [] })
+  })
+})
