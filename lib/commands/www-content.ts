@@ -8,7 +8,8 @@
 //   variable, so with WWW_CONTENT_SOURCE unset the build reads no secret and no Strapi.
 // - `read --work <dir> [--snapshot-dir <dir> --snapshot-sha <sha> --snapshot-date <date>]` (step Read www content, the
 //   only step with STRAPI_URL and STRAPI_READ_TOKEN): pulls the published content into <dir>/pulled, then decides.
-//   `compare` (shadow) counts the files that differ from www/ and changes nothing; `replace` (strapi) lays the pull
+//   `compare` (shadow) counts the files that differ from www/ and changes nothing; a draft of www/ that the published
+//   pull has no file for is not compared and is counted on a line of its own. `replace` (strapi) lays the pull
 //   over www/. A failed or invalid pull gives the snapshot or a failure as source.ts says. It writes `use`, `commit`,
 //   `snapshot` (true when the snapshot job is to write <dir>/snapshot), `newest` and `issue`; a failure ends with exit 1.
 //   For the issue of A9 (lib/www-cms/issue.ts, Step 4.2) it writes <dir>/issue/issue.md when the decision updates the
@@ -21,7 +22,7 @@ import { appendFileSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { isAbsolute, join, resolve } from 'node:path'
 import type { CommandContext } from '../cli.ts'
 import { EXIT_ENV, EXIT_OK, EXIT_VALIDATION } from '../cli.ts'
-import { differences, pull, PullEnvError, type PullReport } from '../www-cms/pull.ts'
+import { pull, PullEnvError, shadowDifferences, type PullReport } from '../www-cms/pull.ts'
 import { createClient, StrapiError, tokenProblem } from '../www-cms/rest.ts'
 import { buildFailedBody, issueBody, pullResultOf } from '../www-cms/issue.ts'
 import { applyTree, snapshotTree } from '../www-cms/snapshot.ts'
@@ -184,8 +185,11 @@ async function read(args: Args, env: Env, root: string, at: (p: string) => strin
   const { result, report } = await readStrapi(env, root, www, pulled, snapshotDir)
 
   let differ: string[] | undefined
+  let drafts = 0
   if (result.kind === 'good' && mode === 'compare') {
-    differ = differences(pulled, www)
+    const shadow = shadowDifferences(pulled, www)
+    differ = shadow.differ
+    drafts = shadow.drafts.length
     result.differs = differ.length
   }
   const d = decideContent({
@@ -208,7 +212,9 @@ async function read(args: Args, env: Env, root: string, at: (p: string) => strin
         ]
       : []
   const problems = d.use === 'fail' ? d.reason.split('\n').slice(1) : []
-  summary(env, [...lines, ...problems, ...list])
+  // a paragraph of its own, after the list: what the count above does not cover
+  const left = differ ? ['', `Strapi shadow: ${drafts} drafts not compared.`] : []
+  summary(env, [...lines, ...problems, ...list, ...left])
 
   outputs(env, out, decisionOutputs(d, report?.newest ?? null))
   const runUrl =
@@ -232,7 +238,10 @@ async function read(args: Args, env: Env, root: string, at: (p: string) => strin
   if (d.use !== 'snapshot' && d.writeSnapshot) snapshotTree(pulled, join(work, 'snapshot'))
   // the fallback of Edge Cases: a warning on the run, beside the summary line
   if (d.use === 'snapshot') out.log(`::warning title=www content::${d.summary[0]}`)
-  else if (d.use === 'files') out.log('www content: the files of the commit')
+  else if (d.use === 'files') {
+    if (differ) out.log(`www content: shadow, ${differ.length} files differ, ${drafts} drafts not compared`)
+    out.log('www content: the files of the commit')
+  }
   return EXIT_OK
 }
 

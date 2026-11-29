@@ -477,6 +477,37 @@ export function differences(stage: string, out: string): string[] {
   return differ
 }
 
+/**
+ * The comparison of shadow mode: a pull of the published content against a site tree that holds drafts too. A file of
+ * the tree with `draft: true` and no file of the pull at its path is a draft on both sides as far as a published read
+ * can tell: it is left out and counted. Every other difference stays one: a draft of the files that Strapi publishes
+ * (the pull has the file, with other bytes), and a published file that Strapi holds as a draft only (the pull has no
+ * file, and the file of the tree is no draft). Only a file of one entry can be left out; a dictionary file is compared
+ * whole. Media are never left out: the pull reads the whole media library, whatever the status of the documents.
+ */
+export function shadowDifferences(stage: string, out: string): { differ: string[]; drafts: string[] } {
+  const drafts: string[] = []
+  const differ = differences(stage, out).filter((p) => {
+    if (!p.startsWith('content/') || existsSync(join(stage, p)) || !draftFile(p.slice(8), join(out, p))) return true
+    drafts.push(p)
+    return false
+  })
+  return { differ, drafts }
+}
+
+/** Whether a content file is one entry with `draft: true`, of a type whose files hold drafts. */
+function draftFile(path: string, abs: string): boolean {
+  const source = sourceOf(path)
+  if (source === undefined || WWW_SOURCES[source as WwwCollection]?.kind !== 'entries') return false
+  if (!TYPES.some((t) => t.source === source && t.draft !== 'none')) return false
+  try {
+    return entriesOf(source, { path, text: readFileSync(abs, 'utf8') }).every((e) => e.data.draft === true)
+  } catch {
+    // a file the mapping cannot read is a difference, not a draft
+    return false
+  }
+}
+
 /** Whether a path lies inside a directory. */
 function inside(path: string, dir: string): boolean {
   const r = resolve(path)
