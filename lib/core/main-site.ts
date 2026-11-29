@@ -130,6 +130,53 @@ export const MAIN_SITE_FOOTER_NOTE: string = footer.note
 /** The groups of the folded "Other" list of the main site's footer, in its order. */
 export const MAIN_SITE_FOOTER_OTHER: readonly { label: string; links: readonly MainSiteLink[] }[] = footer.other
 
+/** The published navbar of the main site: its menus, its plain links and the sandbox button (navigation.json). */
+export interface MainSiteNavigation {
+  menus: readonly MainSiteMenu[]
+  links: readonly MainSiteLink[]
+  sandbox: MainSiteLink
+}
+
+/** The published footer of the main site (footer.json). */
+export interface MainSiteFooter {
+  links: readonly MainSiteLink[]
+  note: string
+  other: readonly { label: string; links: readonly MainSiteLink[] }[]
+}
+
+/** What the header and the footer of every page draw, the main site's and Run's alike. */
+export interface MainSiteShell {
+  navigation: MainSiteNavigation
+  footer: MainSiteFooter
+}
+
+/** The shell of www/content, checked when this module loads: the static builds' header and footer. */
+export const FILE_SHELL: MainSiteShell = { navigation, footer }
+
+/** The shell of a navigation and a footer value, checked by their schemas; throws, naming the problem, otherwise. */
+export function shellOf(navigationValue: unknown, footerValue: unknown): MainSiteShell {
+  return { navigation: navigationSchema().parse(navigationValue), footer: footerSchema().parse(footerValue) }
+}
+
+let published: (() => Promise<MainSiteShell>) | undefined
+
+/**
+ * Chooses where the layouts read the shell: the Worker reads the published navigation and footer of EmDash on each
+ * request, so a menu edit shows on the next request of every page, Run's too (spec, Data Model). The static builds
+ * never call it and draw FILE_SHELL.
+ */
+export function usePublishedShell(load: () => Promise<MainSiteShell>): void {
+  published = load
+}
+
+/**
+ * The shell a page draws now: FILE_SHELL itself in the static builds (no await, so a page renders in the order it
+ * always did), the published one read for the request in the Worker.
+ */
+export function mainSiteShell(): MainSiteShell | Promise<MainSiteShell> {
+  return published ? published() : FILE_SHELL
+}
+
 const KNOWN = new Set([
   MAIN_SITE_HOME,
   ...MAIN_SITE_MENUS.flatMap((m) => menuLinks(m).map((l) => l.url)),

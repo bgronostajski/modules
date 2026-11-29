@@ -20,6 +20,7 @@ import {
   type ModelCollection,
   type Source,
 } from './model.ts'
+import { fieldsFromEmDash, type SlugResolver } from './entry-fields.ts'
 import { markdownToPortableText, portableTextToMarkdown } from './portable-text.ts'
 
 export interface EmDashEntry {
@@ -127,8 +128,7 @@ export function toEmDash(source: Source, e: FileEntry, where = `${source}/${e.id
   return { entries: [entry], problems: [...new Set(problems)] }
 }
 
-/** Resolves the target of a reference (collection slug and id) to the slug of that entry. */
-export type SlugResolver = (collection: string, id: string) => string | undefined
+export type { SlugResolver }
 
 /**
  * An EmDash entry back as the entry of its file: keys in the order of the schema. Throws, naming each, on what the
@@ -138,56 +138,17 @@ export type SlugResolver = (collection: string, id: string) => string | undefine
 export function fromEmDash(source: Source, entry: EmDashEntry, resolve: SlugResolver): FileEntry {
   const c = collectionFor(source)
   const where = `${c.slug}/${entry.slug}`
-  const problems: string[] = []
-  if (c.draft === 'none' && entry.status === 'draft')
-    problems.push(`${where}: a draft, and the files of ${c.slug} hold published entries only`)
-  for (const k of Object.keys(entry.data))
-    if (!c.fields.some((f) => f.slug === k)) problems.push(`${where}: ${k} is not a field of ${c.slug}`)
-  for (const k of Object.keys(entry.references)) {
-    const f = c.fields.find((g) => g.slug === k)
-    if (f?.type !== 'reference') problems.push(`${where}: ${k} is not a reference field of ${c.slug}`)
-    else if (!f.multiple && entry.references[k]!.length > 1)
-      problems.push(`${where}: ${k} holds one entry, not ${entry.references[k]!.length}`)
-  }
-  const data: Record<string, unknown> = {}
+  const { data, problems } = fieldsFromEmDash(source, entry, resolve)
   let body: string | undefined
-  for (const f of c.fields) {
-    if (f.type === 'portableText') {
-      const r = portableTextToMarkdown(entry.data.body ?? [], where)
-      problems.push(...r.problems)
-      body = r.markdown
-      continue
-    }
-    let value: unknown
-    if (f.type === 'reference') {
-      const ids = entry.references[f.slug]
-      if (ids === undefined) continue
-      const slugs = ids.map((id) => {
-        const s = resolve(f.target!, id)
-        if (s === undefined) throw new Error(`${c.slug}/${entry.slug}: ${f.slug} names ${f.target}/${id}, not found`)
-        return s
-      })
-      value = f.multiple ? slugs : slugs[0]
-    } else value = stored(f.type, entry.data[f.slug])
-    const [top, sub] = f.path
-    if (f.inRequired) data[top!] ??= {}
-    if (value === undefined || value === null) continue
-    if (sub === undefined) data[top!] = f.type === 'json' ? structuredClone(value) : value
-    else ((data[top!] ??= {}) as Record<string, unknown>)[sub] = value
+  if (c.body) {
+    const r = portableTextToMarkdown(entry.data.body ?? [], where)
+    problems.push(...r.problems)
+    body = r.markdown
   }
   if (problems.length > 0) throw new Error(problems.join('\n'))
   if (c.draft === 'always' || (c.draft === 'when-true' && entry.status === 'draft'))
     data.draft = entry.status === 'draft'
   return { id: fileIdOf(source, entry), data, ...(body !== undefined ? { body } : {}) }
-}
-
-/**
- * A value as EmDash answers it, as the file holds it: EmDash 1.5 keeps a boolean in an SQLite integer column and
- * answers 1 or 0 for it (handleContentGet), so a boolean field reads 1 and 0 as true and false.
- */
-function stored(type: string, value: unknown): unknown {
-  if (type === 'boolean' && (value === 1 || value === 0)) return value === 1
-  return value
 }
 
 function fileIdOf(source: Source, entry: EmDashEntry): string {

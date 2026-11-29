@@ -8,14 +8,8 @@ import { linkAction, rawHtml, videoLabel, videoWatchUrl, type LinkRules } from '
 import GithubSlugger from 'github-slugger'
 import { isEmbedName } from './embeds.ts'
 import { checkPortableText } from './pt-schema.ts'
-import {
-  figureHtml,
-  type PtBlock,
-  type PtLink,
-  type PtSpan,
-  type PtTableCell,
-  type PtTextBlock,
-} from './portable-text.ts'
+import { figureHtml } from './pt-html.ts'
+import type { PtBlock, PtLink, PtSpan, PtTableCell, PtTextBlock } from './portable-text.ts'
 
 export interface RenderOptions {
   rules: LinkRules
@@ -23,6 +17,11 @@ export interface RenderOptions {
   embeds: ReadonlyMap<string, string>
   /** Hears each link rendered as text (a draft or a missing entry). */
   warn?: (message: string) => void
+  /**
+   * The HTML of a code block, as the site's highlighter writes it (www/src/lib/code-html.ts), or undefined for the
+   * plain `<pre><code>` below. The code reaches it as text; it escapes what it writes.
+   */
+  code?: (code: string, language: string | undefined) => string | undefined
 }
 
 function escapeText(s: string): string {
@@ -233,7 +232,8 @@ export function renderPortableText(value: unknown, o: RenderOptions): string {
         break
       case 'code':
         out.push(
-          `<pre${b.language ? ` data-language="${escapeAttr(b.language)}"` : ''}><code>${escapeText(b.code)}\n</code></pre>`,
+          o.code?.(b.code, b.language) ??
+            `<pre${b.language ? ` data-language="${escapeAttr(b.language)}"` : ''}><code>${escapeText(b.code)}\n</code></pre>`,
         )
         break
       case 'table': {
