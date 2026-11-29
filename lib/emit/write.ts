@@ -1,7 +1,9 @@
-// Writes the emit result: site/.generated/public and site/.generated/data are replaced as a whole, so a file of an
-// entry that left the catalog never lingers.
+// Writes the emit result: site/.generated/public and site/.generated/run-assets are replaced as a whole, so a file of
+// an entry that left the catalog never lingers. The page-only data of earlier versions (site/.generated/data) is
+// removed: the pages read the resources of run-assets.
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve, sep } from 'node:path'
+import { RUN_ASSETS_DIR } from '../core/run-assets.ts'
 import type { FileMap } from './types.ts'
 
 function safeJoin(root: string, rel: string): string {
@@ -22,8 +24,9 @@ export function writeFiles(root: string, files: FileMap): void {
   }
 }
 
-/** Writes `public/` and `data/` under the generated folder. */
-export function writeEmit(generated: string, result: { public: FileMap; site: FileMap }): void {
+/** Writes `public/` and `run-assets/` under the generated folder. */
+export function writeEmit(generated: string, result: { public: FileMap; run: FileMap }): void {
   writeFiles(join(generated, 'public'), result.public)
-  writeFiles(join(generated, 'data'), result.site)
+  writeFiles(join(generated, RUN_ASSETS_DIR), result.run)
+  rmSync(join(generated, 'data'), { recursive: true, force: true })
 }

@@ -18,6 +18,7 @@ import { dirname, extname, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { gzipSync } from 'node:zlib'
 import type { AstroIntegration } from 'astro'
+import { runAssetFile, runSharedKey, RUN_ASSETS_DIR } from '../core/run-assets.ts'
 import type { SiteMeta } from './site-data.ts'
 import { localPathLeaks } from './local-paths.ts'
 
@@ -222,7 +223,10 @@ export function omData(opts: OmDataOptions = {}): AstroIntegration {
               .map((l) => `${l.path} (${l.hit})`)
               .join('; ')}`,
           )
-        const metaFile = join(generated, 'data', 'site.json')
+        // the page inputs are private: only `public/` was copied, and nothing may have put the resources in dist
+        if (existsSync(join(dist, RUN_ASSETS_DIR)))
+          throw new Error(`om-data: dist contains ${RUN_ASSETS_DIR}/, the private inputs of the pages`)
+        const metaFile = join(generated, RUN_ASSETS_DIR, runAssetFile(runSharedKey('site') as string))
         const meta = existsSync(metaFile) ? (JSON.parse(readFileSync(metaFile, 'utf8')) as SiteMeta) : null
         if (meta?.originTrial) {
           const tag = `<meta http-equiv="origin-trial" content="${meta.originTrial.token.replace(/"/g, '&quot;')}">`

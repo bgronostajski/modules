@@ -1,5 +1,5 @@
 // `yarn om emit [--site <url>] [--base <path>] [--home <path>]` (spec 5.4): every published file of spec 4.6 into
-// site/.generated/public and the page data into site/.generated/data, from `.data` (the `data` branch), the
+// site/.generated/public and the page data into site/.generated/run-assets, from `.data` (the `data` branch), the
 // descriptors and policy. The only source of those files; the Astro integration (lib/emit/astro-integration.ts)
 // copies public/ into dist/. Works on an empty or missing `.data` (first day: empty states).
 // Extra flags: --to <dir> (default site/.generated), --modules <dir>, --templates <dir>, --policy <dir>,

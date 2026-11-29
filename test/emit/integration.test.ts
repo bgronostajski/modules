@@ -12,7 +12,8 @@ import {
   originTrialPages,
   resolveDevFile,
 } from '../../lib/emit/astro-integration.ts'
-import { loadSiteData } from '../../lib/emit/site-data.ts'
+import { createRunAssets } from '../../lib/core/run-assets.ts'
+import { buildOutputSource } from '../../lib/emit/run-assets-source.ts'
 import { writeEmit } from '../../lib/emit/write.ts'
 import type { ModulesIndex } from '../../lib/schema/published/modules.ts'
 import { DATA, DESCRIPTORS, fixtureEmit, NOW, ROOT, skillsDir, tmp } from './helpers.ts'
@@ -37,23 +38,31 @@ function run(args: string[], data = DATA): { code: number; to: string } {
 }
 
 describe('yarn om emit', () => {
-  test('writes public/ and data/ from the fixture', () => {
+  test('writes public/ and run-assets/ from the fixture', async () => {
     const { code, to } = run([])
     expect(code).toBe(0)
     for (const f of [
       'public/modules.json',
       'public/m/@fastwhitecat/integration-ksef-direct.md',
-      'data/site.json',
-      'data/hive.json',
+      'run-assets/manifest.json',
+      'run-assets/data/site.json',
+      'run-assets/data/hive.json',
     ])
       expect(existsSync(join(to, f)), f).toBe(true)
+    // the page-only data has one place: the folder of earlier versions is not written
+    expect(existsSync(join(to, 'data'))).toBe(false)
     const m = JSON.parse(readFileSync(join(to, 'public', 'modules.json'), 'utf8')) as ModulesIndex
     expect(m.site).toBe('https://modules.openmercato.com') // the default address since 28 Oct (Cloudflare Pages)
-    const site = loadSiteData(to)
+    expect(readFileSync(join(to, 'public', 'm', '@fastwhitecat', 'integration-ksef-direct.md'), 'utf8')).toMatch(
+      /^---\nlocator: /,
+    )
+    const assets = createRunAssets(buildOutputSource(to))
+    const site = await assets.data()
     expect(site.modules.entries).toHaveLength(8)
-    expect(site.detail('@fastwhitecat/integration-ksef-direct')?.facts?.package.version).toBe('0.1.8')
-    expect(site.card('@fastwhitecat/integration-ksef-direct')).toMatch(/^---\nlocator: /)
-    expect(site.detail('../../package')).toBeNull()
+    expect((await assets.route('m', '@fastwhitecat/integration-ksef-direct'))?.detail.facts?.package.version).toBe(
+      '0.1.8',
+    )
+    expect(await assets.route('m', '../../package')).toBeNull()
     expect(Object.keys(site.plans)).toHaveLength(8)
     expect(site.hive.length).toBe(11)
   })

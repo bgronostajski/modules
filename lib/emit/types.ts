@@ -1,5 +1,7 @@
 // Shared types of the emitter (lib/emit/**). Everything except load.ts, schemas.ts and astro-integration.ts is a
 // pure function of these inputs, so `emit` is testable without a disk and deterministic for golden files.
+import type { BuildStamp } from '../core/run-assets.ts'
+import type { RunPageInputs } from './run-assets.ts'
 import type { CategoryId, Wedge } from '../schema/common.ts'
 import type { Descriptor } from '../schema/descriptor.ts'
 import type { TemplateDescriptor } from '../schema/template.ts'
@@ -117,8 +119,12 @@ export interface EmitData {
    * publish (finding of 25 Oct). Absent: none.
    */
   revocations?: readonly { locator: string; version: string }[]
+  /** Files of the repository the Run pages render from (lib/emit/run-assets.ts). Absent: none of them. */
+  pages?: RunPageInputs
   warnings: string[]
 }
+
+export type { BuildStamp }
 
 export interface EmitOptions {
   /** Site root plus base path, no trailing slash (e.g. https://open-mercato.github.io/modules). */
@@ -144,15 +150,6 @@ export interface EmitOptions {
    * the `url` of each skill, which on `site` (www, still Webflow) answers 404 until the switch.
    */
   servingSite?: string
-}
-
-/**
- * Which catalog commit a build shows (finding of 25 Oct: a preview link served a build 40 commits behind main and
- * nothing on the page said so). `commit` is a short SHA or null outside git; `dirty` when tracked files differ from it.
- */
-export interface BuildStamp {
-  commit: string | null
-  dirty: boolean
 }
 
 /** Per-entry state the emitter keeps next to the IndexEntry. */

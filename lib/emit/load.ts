@@ -33,6 +33,7 @@ import { isTemplateDataPath, TemplateFacts, TemplateSyncRecord } from '../schema
 import { Radar } from '../schema/published/radar.ts'
 import { TemplateDescriptor, templateFile, templatePath } from '../schema/template.ts'
 import { linkNightBaselines } from '../core/lines.ts'
+import { loadRunPageInputs } from './run-assets.ts'
 import type { EmitData, LoadedDescriptor, LoadedTemplate, SkillSource } from './types.ts'
 
 function walk(dir: string, acc: string[] = []): string[] {
@@ -376,6 +377,7 @@ export function loadEmitData(o: LoadOptions): EmitData {
     skills: loadSkills(o.skills),
     pinnedCoreVersion: pinnedCliVersion(o.root),
     revocations,
+    pages: loadRunPageInputs({ root: o.root, policy: o.policy, modules: o.modules, quality: qualityDir }),
     warnings: [...r.warnings, ...p.warnings.map((w) => `policy/${w}`), ...q.warnings.map((w) => `quality/${w}`)],
   }
 }

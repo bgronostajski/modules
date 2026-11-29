@@ -39,6 +39,7 @@ import { buildPicker } from './picker.ts'
 import { buildPublishedSurface, radarMarkdown, radarPopulation, radarRows, radarWithReceipts } from './radar.ts'
 import { schemaFiles } from './schemas.ts'
 import { buildPublishedSearchIndex } from './search-index.ts'
+import { compileRunAssets, EMPTY_PAGE_INPUTS } from './run-assets.ts'
 import type { SiteMeta } from './site-data.ts'
 import { TemplateDetail, TemplatesIndex } from '../schema/published/templates.ts'
 import { buildTemplates } from './templates.ts'
@@ -49,8 +50,13 @@ import { agentSkills, originTrialFor, robotsTxt, serverCard, SERVER_CARD_PATH } 
 export interface EmitResult {
   /** Files under site/.generated/public (copied to dist/ by the Astro integration). */
   public: FileMap
-  /** Files under site/.generated/data (read by the Astro pages at build time). */
+  /**
+   * The page-only data files in memory: `site.json`, `hive.json`, `plans.json` and `receipts.json` are compiled into
+   * `run`; `files.json` (path and bytes of every published file) is kept for the tests and written nowhere.
+   */
   site: FileMap
+  /** Files under site/.generated/run-assets: the Run data resources the pages read (lib/core/run-assets.ts). */
+  run: FileMap
   warnings: string[]
   meta: SiteMeta
 }
@@ -331,7 +337,8 @@ export function buildEmit(input: EmitData, opts: EmitOptions): EmitResult {
       [...pub.keys()].sort().map((path) => ({ path, bytes: byteLength(pub.get(path) as string | Uint8Array) })),
     ),
   )
-  return { public: pub, site, warnings, meta }
+  const run = compileRunAssets({ public: pub, site, meta, pages: data.pages ?? EMPTY_PAGE_INPUTS })
+  return { public: pub, site, run, warnings, meta }
 }
 
 /**
