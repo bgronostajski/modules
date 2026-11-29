@@ -1,13 +1,13 @@
 {
   "locator": "npm:@open-mercato/content",
-  "checkedAt": "2026-11-28T20:12:03Z",
+  "checkedAt": "2026-11-29T07:35:43Z",
   "firstSeenAt": "2026-10-23T02:34:30Z",
   "npm": {
     "name": "@open-mercato/content",
     "distTags": {
       "canary": "0.6.8-canary.322.1.0b9d350501",
       "latest": "0.10.1",
-      "develop": "0.11.1-develop.8740.1.b3685cb4b7"
+      "develop": "0.11.1-develop.8749.1.7de1b4483a"
     },
     "latestStable": "0.10.1",
     "previousStable": "0.10.0",
@@ -38,7 +38,7 @@
     "repo": "open-mercato/open-mercato",
     "redirectedFrom": null,
     "archived": false,
-    "pushedAt": "2026-11-28T20:11:15Z",
+    "pushedAt": "2026-11-29T07:33:27Z",
     "defaultBranch": "main",
     "stars": 1973,
     "license": "MIT",
@@ -236,6 +236,6 @@
   "advisories": [],
   "type": "official",
   "typeReason": "Scope @open-mercato.",
-  "downloads30d": 92966,
+  "downloads30d": 96317,
   "errors": []
 }

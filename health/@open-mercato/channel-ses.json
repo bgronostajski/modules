@@ -1,7 +1,7 @@
 {
   "locator": "npm:@open-mercato/channel-ses",
   "version": "0.10.1",
-  "computedAt": "2026-11-28T20:13:38Z",
+  "computedAt": "2026-11-29T07:37:25Z",
   "identity": {
     "type": "official",
     "typeReason": "Scope @open-mercato.",
@@ -168,7 +168,7 @@
   "evaluated": {
     "0.10": "0.10.1",
     "0.9": "0.9.0",
-    "next": "0.11.1-develop.8740.1.b3685cb4b7"
+    "next": "0.11.1-develop.8749.1.7de1b4483a"
   },
   "verdictPreset": "classic"
 }
