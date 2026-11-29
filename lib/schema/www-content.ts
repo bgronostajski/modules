@@ -604,6 +604,8 @@ export function caseStudySchema(ref: WwwRef = slugRef) {
       heroBox: z.enum(CASE_HERO_BOXES).optional(),
       heroVideo: YouTubeId.optional(),
       deliveredBy: ref('partners').optional(),
+      // kept from Webflow's delivered-by-url; the page shows "Delivered by" for a partner only, as live, so this
+      // address alone renders nothing (www/src/lib/case-studies.ts, deliveredBy)
       deliveredByUrl: HttpsUrl.optional(),
       // each overview field may be empty: three published case studies of the export leave the timeline out
       overview: z.strictObject({

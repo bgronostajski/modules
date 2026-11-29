@@ -404,7 +404,7 @@ export function caseStudyItem(
   dicts: Dictionaries,
   thumbnail: string | undefined,
   url: string,
-  listPosition?: number,
+  listRank?: number,
 ): WfItem {
   const f = base?.fieldData ?? {}
   const video = f['hero-video'] as { url?: string } | null | undefined
@@ -451,9 +451,9 @@ export function caseStudyItem(
     'case-content': sameRichText(f['case-content'], page.content) ? f['case-content'] : page.content,
     screenshots: screenshots.length === 0 && !Array.isArray(f.screenshots) ? (f.screenshots ?? null) : screenshots,
     'featured-on-agencies-page': f['featured-on-agencies-page'] ?? false,
-    // not shown: kept from the base; a new item has no Webflow id to order it by, so it takes its place in the live
-    // list (listPosition), which the site's list order puts first, in that order, as live
-    'display-order': base ? (f['display-order'] ?? null) : (listPosition ?? null),
+    // not shown: kept from the base; a new item has no Webflow id to order it by, so it takes its rank in the live
+    // list (listRank, the highest for the first card), which the site's list order (highest first) keeps in that order
+    'display-order': base ? (f['display-order'] ?? null) : (listRank ?? null),
   })
 }
 
@@ -481,6 +481,16 @@ export function blogPostItem(page: BlogPostPage, base: WfItem | undefined, dicts
 }
 
 /** The cards of a list page in its order: each card's link and its image's address (`/case-studies`, the thumbnails). */
+/**
+ * The rank of each card of a list for `display-order`: the number of cards for the first one, 1 for the last, so the
+ * site's list order (www/src/lib/entries.ts, the highest `order` first) puts new items in the order of the live list.
+ */
+export function listRanks(cards: readonly { href: string }[]): Map<string, number> {
+  const rank = new Map<string, number>()
+  cards.forEach((c, i) => rank.has(c.href) || rank.set(c.href, cards.length - i))
+  return rank
+}
+
 export function listCards(html: string): { href: string; image?: string }[] {
   const tree = fromHtml(html)
   const out: { href: string; image?: string }[] = []
@@ -547,8 +557,7 @@ export async function exportFromSite(opts: FromSiteOptions): Promise<FromSiteRes
   const sitemap = await get('/sitemap.xml')
   const cards = listCards(await get('/case-studies'))
   const thumbnails = new Map(cards.flatMap((c) => (c.image ? [[c.href, c.image] as const] : [])))
-  const position = new Map<string, number>()
-  cards.forEach((c, i) => position.has(c.href) || position.set(c.href, i + 1))
+  const rank = listRanks(cards)
   const limit = pLimit(4)
   const result: FromSiteResult = {
     counts: {
@@ -569,7 +578,7 @@ export async function exportFromSite(opts: FromSiteOptions): Promise<FromSiteRes
           const url = `${opts.origin}${path}`
           if (slug === 'case-studies') {
             const page = readCaseStudyPage(html, url)
-            return caseStudyItem(page, bySlug.get(page.slug), dicts, thumbnails.get(path), url, position.get(path))
+            return caseStudyItem(page, bySlug.get(page.slug), dicts, thumbnails.get(path), url, rank.get(path))
           }
           const page = readBlogPostPage(html, url)
           return blogPostItem(page, bySlug.get(page.slug), dicts)
