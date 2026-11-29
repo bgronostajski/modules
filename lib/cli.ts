@@ -94,6 +94,11 @@ export const COMMANDS: readonly { name: string; owner: string; description: stri
     owner: 'www',
     description: 'plan, read or apply the content of the main site build by WWW_CONTENT_SOURCE (pages.yml steps)',
   },
+  {
+    name: 'www-pr-check',
+    owner: 'www',
+    description: 'fail a pull request that changes main site content while Strapi is its source (validate.yml)',
+  },
 ]
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)))
