@@ -21,10 +21,12 @@ import {
   type RunShared,
 } from '../core/run-assets.ts'
 import { receiptPreset } from '../core/lines.ts'
+import { templatePath } from '../schema/template.ts'
 import { uniqueReceipts } from '../core/unique-receipts.ts'
 import { runSchedule, SCHEDULE_WORKFLOWS } from '../core/schedule.ts'
 import { CategoriesFile, IgnoreFile } from '../schema/policy.ts'
 import type { SiteMeta } from './site-data.ts'
+import { TOOL_SUMMARIES } from './wellknown.ts'
 import type { FileMap } from './types.ts'
 import { toJson } from './util.ts'
 
@@ -188,6 +190,25 @@ export function receiptRoutes(
 }
 
 /**
+ * The path under the base of every page a route parameter makes, as the getStaticPaths of site/src/pages give them:
+ * every entry, every listed template, every receipt once (`uniqueReceipts`), every category and every built-in module.
+ */
+export function detailPagePaths(
+  modules: RunShared['modules'] | undefined,
+  builtIn: RunShared['built-in'] | undefined,
+  templates: RunShared['templates'] | undefined,
+  receipts: readonly RunShared['receipts'][number][],
+): string[] {
+  return [
+    ...(modules?.entries ?? []).map((e) => `/m/${e.path}`),
+    ...(templates?.templates ?? []).map((t) => `/t/${templatePath(t.github)}`),
+    ...uniqueReceipts(receipts).map((r) => `/r/${r.id}`),
+    ...(modules?.categories ?? []).map((c) => `/c/${c.id}`),
+    ...(builtIn?.modules ?? []).map((m) => `/built-in/${m.id}`),
+  ]
+}
+
+/**
  * The resources of one emit: file path under the resources folder to its JSON text. Resources of one route never hold
  * the input of another, and every key passes `isRunAssetKey`.
  */
@@ -246,8 +267,8 @@ export function compileRunAssets(input: RunAssetsInput): FileMap {
     if (m && isTemplatePath(m[1] as string)) route('t', pub(path), m[1])
   }
   const seo = categorySeo(p.categories)
-  const then = installThen(plans)
-  for (const c of modules?.categories ?? []) route('c', { seo: seo.get(c.id) ?? null, plans: then }, c.id)
+  shared('install-then', installThen(plans))
+  for (const c of modules?.categories ?? []) route('c', { seo: seo.get(c.id) ?? null }, c.id)
 
   // a file that does not parse stops emit with its name (the page that read it used to stop the build)
   const parsed = <T>(file: string, read: () => T): T => {
@@ -279,9 +300,10 @@ export function compileRunAssets(input: RunAssetsInput): FileMap {
     })
   }
   route('radar', { markdown: textOf(input.public, 'radar/next.md') })
+  route('pages', { paths: detailPagePaths(modules, pub('built-in.json'), templates, receipts) })
   const tools = pub('schema/tools-1.json')
   const search = pub('search-index.json')
-  if (tools !== undefined && search !== undefined) route('for-agents', { tools, search })
+  if (tools !== undefined && search !== undefined) route('for-agents', { tools, search, summaries: TOOL_SUMMARIES })
 
   const manifest: RunAssetsManifest = {
     schemaVersion: 1,

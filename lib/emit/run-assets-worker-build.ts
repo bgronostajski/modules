@@ -1,6 +1,8 @@
 // Lays the Run data resources into the client assets of the Worker build (WP03a): site/.generated/run-assets, written
 // by `yarn om emit`, goes to <client>/_run-data (RUN_DATA_PREFIX), where lib/emit/run-assets-worker.ts reads it through
 // the asset binding. astro.worker.config.ts adds `runDataAssets()` to its integrations (WP04). Node only.
+// `runAssetsSourceAlias()` (WP03b) keeps the Node source of the build output (lib/emit/run-assets-source.ts) out of the
+// Worker's bundle.
 import { cpSync, existsSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -27,6 +29,31 @@ export function runDataAssets(generated?: string): AstroIntegration {
         const to = layRunData(fileURLToPath(dir), generated)
         logger.info(`Run data resources in ${to}`)
       },
+    },
+  }
+}
+
+/** The Node source of the build output and its stand-in without Node (lib/emit/run-assets-source-worker.ts). */
+export const RUN_ASSETS_SOURCE = fileURLToPath(new URL('./run-assets-source.ts', import.meta.url))
+export const RUN_ASSETS_SOURCE_WORKER = fileURLToPath(new URL('./run-assets-source-worker.ts', import.meta.url))
+
+interface ResolveContext {
+  resolve(source: string, importer?: string, options?: { skipSelf?: boolean }): Promise<{ id: string } | null>
+}
+
+/**
+ * Vite plugin of the Worker build: every import of lib/emit/run-assets-source.ts resolves to its stand-in, so no Run
+ * route reaches node:fs or node:path (site/src/lib/site-data.ts imports the Node source as its default). The static
+ * builds do not load the plugin and read the build output as before.
+ */
+export function runAssetsSourceAlias() {
+  return {
+    name: 'om-run-assets-source',
+    enforce: 'pre' as const,
+    async resolveId(this: ResolveContext, source: string, importer: string | undefined): Promise<string | null> {
+      if (!source.includes('run-assets-source')) return null
+      const r = await this.resolve(source, importer, { skipSelf: true })
+      return r && (r.id.split('?')[0] ?? '') === RUN_ASSETS_SOURCE ? RUN_ASSETS_SOURCE_WORKER : null
     },
   }
 }

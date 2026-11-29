@@ -3,6 +3,12 @@
 // client assets (lib/emit/run-assets-worker-build.ts); this source reads them back by key through the binding, which
 // reaches an asset whatever the public routing says. The Worker's routing answers 404 for the prefix (WP04), so the
 // render inputs have no public address. No Node APIs: this file is bundled into the Worker.
+// preact/compat sets Preact's global option hooks (`class` read as `className`, among others), which change the markup
+// of every Preact component Astro renders on the server. The static build loads every page module before it renders, so
+// the hooks of the one island that imports compat (site/src/islands/ViewToggle.tsx, on the module pages) are on for every
+// page. The Worker loads a page's chunk on its first request, so before the first /run/m page the other Run pages came
+// out in plain Preact markup (WP03b). Every Run route imports this file, so loading compat here puts the hooks on first.
+import 'preact/compat'
 import { isRunAssetKey, runAssetFile, RUN_DATA_PREFIX, type RunAssetSource } from '../core/run-assets.ts'
 
 /** The part of a Fetcher (env.ASSETS) the source uses. */

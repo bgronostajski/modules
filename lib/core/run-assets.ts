@@ -117,6 +117,11 @@ export interface RunShared {
   plans: Record<string, Record<string, InstallPlan | null>>
   receipts: Receipt[]
   schedule: RunSchedule
+  /**
+   * The `then` of every install plan by locator and line, all that the install example of a category page reads
+   * (`/c/<category>`). One set for every category: each page may fall back to a module of another category.
+   */
+  'install-then': InstallThen
   /** The three below are absent in a build without that data. */
   radar: Radar
   surface: Surface
@@ -133,6 +138,7 @@ export const RUN_SHARED_REQUIRED = [
   'plans',
   'receipts',
   'schedule',
+  'install-then',
 ] as const satisfies readonly (keyof RunShared)[]
 export const RUN_SHARED_OPTIONAL = ['radar', 'surface', 'templates'] as const satisfies readonly (keyof RunShared)[]
 
@@ -151,10 +157,10 @@ export interface RunRoutes {
   /** `/t/<owner>/<repo>`: `/t/<owner>/<repo>.json`. */
   t: TemplateDetail
   /**
-   * `/c/<category>`: `seo` of policy/categories.yml, when the curator wrote one, and the `then` of the install plans
-   * for the install example.
+   * `/c/<category>`: `seo` of policy/categories.yml, when the curator wrote one. The `then` of the install plans for the
+   * install example is the shared set `install-then`.
    */
-  c: { seo: string | null; plans: InstallThen }
+  c: { seo: string | null }
   /**
    * `/r/<id>`: the receipts the page shows (itself, its neighbours in the cell, its baseline and the receipts of the
    * line's cells), deduplicated by `uniqueReceipts` and in the order of `data/receipts`, and the previous and next
@@ -173,8 +179,17 @@ export interface RunRoutes {
   }
   /** `/radar`: the text of `/radar/next.md`, or null without a radar. */
   radar: { markdown: string | null }
-  /** `/for-agents`: `/schema/tools-1.json` and `/search-index.json`. */
-  'for-agents': { tools: unknown; search: unknown }
+  /**
+   * `/for-agents`: `/schema/tools-1.json`, `/search-index.json` and the one-line summary of each tool as the MCP server
+   * card has it (TOOL_SUMMARIES of lib/emit/wellknown.ts, which the Worker cannot import: it reads node:crypto).
+   */
+  'for-agents': { tools: unknown; search: unknown; summaries: Record<string, string> }
+  /**
+   * The Run sitemap (`/sitemap-0.xml` under the base): the path under the base of every page a route parameter makes
+   * (`/m/<path>`, `/t/<owner>/<repo>`, `/r/<id>`, `/c/<category>`, `/built-in/<id>`), by the rules of the getStaticPaths
+   * of the static build, so the Worker lists the pages without reading the large shared sets.
+   */
+  pages: { paths: string[] }
 }
 
 export type RunRoute = keyof RunRoutes
@@ -208,6 +223,7 @@ const ROUTES: readonly RunRoute[] = [
   'submit',
   'radar',
   'for-agents',
+  'pages',
 ]
 
 /** Key of a shared data set, or null for a name outside the list. */

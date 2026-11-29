@@ -119,14 +119,13 @@ describe('emit cuts receipts and plans by route', () => {
     }
   })
 
-  test('a category has the then of every plan and nothing else of it', async () => {
+  test('the categories share the then of every plan and nothing else of it', async () => {
     const run = createRunAssets(memorySource(r.run))
-    const d = await run.data()
-    const c = await run.requireRoute('c', d.modules.categories[0]!.id)
-    expect(Object.keys(c.plans).sort()).toEqual(Object.keys(plans).sort())
+    const then = await run.requireShared('install-then')
+    expect(Object.keys(then).sort()).toEqual(Object.keys(plans).sort())
     for (const [locator, byLine] of Object.entries(plans))
       for (const [line, p] of Object.entries(byLine))
-        expect(c.plans[locator]?.[line]).toEqual(p === null ? null : { then: p.then })
+        expect(then[locator]?.[line]).toEqual(p === null ? null : { then: p.then })
   })
 
   test('every built-in module has its resource', async () => {
