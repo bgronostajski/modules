@@ -45,6 +45,35 @@ import { PUBLISHED_SCHEMAS } from '../../lib/schema/json-schema.ts'
 const WWW: SiteConfig = { origin: 'https://www.openmercato.com', base: '/run', home: '/modules', merged: true }
 const ORIGIN = WWW.origin
 
+/**
+ * robots.txt of the indexed merged build: https://www.openmercato.com/robots.txt of live Webflow on 29 Nov 2026,
+ * verbatim but for the last line, which named /sitemap.xml there (a 301 to the sitemap index in this build), and a
+ * final newline, which Webflow's 290 bytes did not end with.
+ */
+const LIVE_ROBOTS = `User-agent: *
+Allow: /
+
+User-agent: GPTBot
+Allow: /
+
+User-agent: Google-Extended
+Allow: /
+
+User-agent: ClaudeBot
+Allow: /
+
+User-agent: PerplexityBot
+Allow: /
+
+User-agent: CCBot
+Allow: /
+
+# LLMs.txt
+LLMs: https://www.openmercato.com/llms.txt
+
+Sitemap: https://www.openmercato.com/sitemap-index.xml
+`
+
 function put(file: string, text: string): void {
   mkdirSync(dirname(file), { recursive: true })
   writeFileSync(file, text)
@@ -113,7 +142,8 @@ describe('the merged layout (pages-site --merge)', () => {
     // audit of 27 Nov 2026: every static rule before the first splat or placeholder, the cleanup rules last
     const rules = redirectRules(at('_redirects'))
     expect(rules.filter((r) => r.dynamic).map((r) => r.from)).toEqual(['/run/m/:scope/:name/'])
-    expect(at('robots.txt')).toBe(`User-agent: *\nAllow: /\n\nSitemap: ${ORIGIN}/sitemap-index.xml\n`)
+    expect(at('robots.txt')).toBe(LIVE_ROBOTS)
+    expect(at('run/robots.txt')).toBe('User-agent: *\nAllow: /\n')
     expect(sitemapLocs(at('sitemap-index.xml'))).toEqual(r.sitemaps)
     // the catalog's fixed root files and Functions route list stay until Phase 1c
     for (const f of ['_routes.json', 'modules.json', 'templates.json', 'picker.json', 'schema/modules-1.json'])
@@ -183,7 +213,7 @@ describe('the merged layout (pages-site --merge)', () => {
     expect(readFileSync(join(dirs.out, '_headers'), 'utf8')).toBe(mergedHeaders(WWW, true))
     expect(readFileSync(join(dirs.out, '_headers'), 'utf8')).toContain('/*\n  Strict-Transport-Security')
     expect(readFileSync(join(dirs.out, '_headers'), 'utf8')).toContain('  X-Robots-Tag: noindex\n')
-    expect(readFileSync(join(dirs.out, 'robots.txt'), 'utf8')).toBe(NOINDEX_ROBOTS)
+    expect(readFileSync(join(dirs.out, 'robots.txt'), 'utf8')).toBe('User-agent: *\nDisallow: /\n')
     expect(readFileSync(join(dirs.out, 'run', 'robots.txt'), 'utf8')).toBe(NOINDEX_ROBOTS)
     expect(checkMergedLayout(dirs.out, WWW, 50, true).problems).toEqual([])
     expect(checkMergedLayout(dirs.out, WWW).problems.join('\n')).toMatch(/_headers is not mergedHeaders\(\)$/m)
@@ -343,6 +373,7 @@ describe('the merged layout (pages-site --merge)', () => {
     )
     expect(sitemapLocs(text)).toEqual([`${ORIGIN}/sitemap-0.xml`, `${ORIGIN}/a&b.xml`])
     expect(mergedRobots(WWW, true)).toBe(NOINDEX_ROBOTS)
+    expect(mergedRobots(WWW, false)).toBe(LIVE_ROBOTS)
   })
 
   it('yarn om pages-site --merge needs PAGES_MERGED, and --check then proves the merged layout', () => {

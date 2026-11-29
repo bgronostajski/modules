@@ -101,9 +101,22 @@ export function rootSitemaps(root: string): string[] {
     .sort()
 }
 
-/** robots.txt at the root of the merged layout: all allowed and one sitemap, or nothing for a noindex preview. */
+/**
+ * The crawlers the live Webflow robots.txt of www named one by one on 29 Nov 2026, each with `Allow: /`, after the
+ * group for every crawler. Owner's decision of that day: the www switch does not change what crawlers are told.
+ */
+const ROBOTS_NAMED_AGENTS = ['GPTBot', 'Google-Extended', 'ClaudeBot', 'PerplexityBot', 'CCBot'] as const
+
+/**
+ * robots.txt at the root of the merged layout. Indexed: the text live Webflow served on 29 Nov 2026 (the groups, the
+ * comment and the LLMs line), with the Sitemap line naming this build's sitemap index (`/sitemap.xml` is a 301 to it).
+ * It ends with a newline, which Webflow's did not.
+ * A noindex build (a preview, PAGES_SERVE_ORIGIN): nothing to crawl and no sitemap.
+ */
 export function mergedRobots(c: Pick<SiteConfig, 'origin'>, noindex: boolean): string {
-  return noindex ? NOINDEX_ROBOTS : `User-agent: *\nAllow: /\n\nSitemap: ${c.origin}/sitemap-index.xml\n`
+  if (noindex) return NOINDEX_ROBOTS
+  const groups = ['*', ...ROBOTS_NAMED_AGENTS].map((a) => `User-agent: ${a}\nAllow: /\n`)
+  return [...groups, `# LLMs.txt\nLLMs: ${c.origin}/llms.txt\n`, `Sitemap: ${c.origin}/sitemap-index.xml\n`].join('\n')
 }
 
 const xml = (s: string): string =>
