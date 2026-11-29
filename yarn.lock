@@ -7688,7 +7688,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"github-slugger@npm:^2.0.0":
+"github-slugger@npm:2.0.0, github-slugger@npm:^2.0.0":
   version: 2.0.0
   resolution: "github-slugger@npm:2.0.0"
   checksum: 10c0/21b912b6b1e48f1e5a50b2292b48df0ff6abeeb0691b161b3d93d84f4ae6b1acd6ae23702e914af7ea5d441c096453cf0f621b72d57893946618d21dd1a1c486
@@ -9332,12 +9332,14 @@ __metadata:
   dependencies:
     "@astrojs/check": "npm:0.9.10"
     "@astrojs/cloudflare": "npm:14.3.4"
+    "@astrojs/markdown-satteri": "npm:0.4.3"
     "@astrojs/preact": "npm:6.0.6"
     "@astrojs/react": "npm:7.1.9"
     "@astrojs/sitemap": "npm:3.7.4"
     "@axe-core/playwright": "npm:4.13.0"
     "@cfworker/json-schema": "npm:4.1.1"
     "@cloudflare/workers-types": "npm:5.20261008.1"
+    "@emdash-cms/auth": "npm:1.5.0"
     "@emdash-cms/cloudflare": "npm:1.5.0"
     "@modelcontextprotocol/sdk": "npm:1.32.1"
     "@open-mercato/cli": "npm:0.9.0"
@@ -9349,6 +9351,7 @@ __metadata:
     emdash: "npm:1.5.0"
     fastest-levenshtein: "npm:1.0.16"
     geist: "npm:1.7.2"
+    github-slugger: "npm:2.0.0"
     hast-util-from-html: "npm:2.1.0"
     kysely: "npm:0.29.9"
     mdast-util-gfm-table: "npm:2.0.1"
@@ -9359,6 +9362,7 @@ __metadata:
     prettier: "npm:3.9.9"
     react: "npm:19.3.1"
     react-dom: "npm:19.3.1"
+    satteri: "npm:0.10.5"
     semver: "npm:7.8.5"
     spdx-correct: "npm:3.2.0"
     spdx-expression-parse: "npm:5.0.0"
@@ -10549,7 +10553,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"satteri@npm:^0.10.3":
+"satteri@npm:0.10.5, satteri@npm:^0.10.3":
   version: 0.10.5
   resolution: "satteri@npm:0.10.5"
   dependencies:

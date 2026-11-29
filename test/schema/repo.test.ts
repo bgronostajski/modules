@@ -58,6 +58,11 @@ const SPEC_3_3: Record<string, string> = {
   kysely: '0.29.9',
   '@types/react': '19.3.0',
   '@types/react-dom': '19.3.0',
+  // declared after WP05 (2026-11-29): imported by lib/emdash, already in the lockfile through astro and emdash
+  satteri: '0.10.5',
+  'github-slugger': '2.0.0',
+  '@astrojs/markdown-satteri': '0.4.3',
+  '@emdash-cms/auth': '1.5.0',
 }
 
 describe('repo configuration (spec 3.3, 3.4)', () => {
