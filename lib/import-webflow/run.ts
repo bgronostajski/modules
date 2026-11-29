@@ -17,7 +17,7 @@ import {
 import { collectionEntries, WEBFLOW_COLLECTIONS } from './collections.ts'
 import { emptyReport, guard, ItemStop, ItemText, type Entry, type Report, type RunCtx } from './context.ts'
 import { buildDocsMap, DOCS_SITEMAP_URL, REDIRECTS_HEADER, sitemapPaths, type DocsMap } from './docs-map.ts'
-import { readExport, type WebflowExport, type WfPage } from './export.ts'
+import { readExport, type ItemVariant, type WebflowExport, type WfPage } from './export.ts'
 import { align, chromeOf, contentLines, isLandingDom, landingEntry, parseLanding } from './landing.ts'
 import { knownMedia, loadMedia, MAX_TOTAL_BYTES, MediaError, MediaRegistry } from './media.ts'
 import {
@@ -51,6 +51,8 @@ export interface ImportOptions {
   /** A docs sitemap file to use instead of the cache or the network. */
   docsSitemap?: string
   fetch?: typeof fetch
+  /** The form of the collection items to import: staged (default) or live (lib/import-webflow/export.ts). */
+  variant?: ItemVariant
 }
 
 export interface ImportResult {
@@ -102,7 +104,7 @@ function pageTexts(exp: WebflowExport): { chrome: { prefix: number; suffix: numb
 }
 
 export async function runImport(opts: ImportOptions): Promise<ImportResult> {
-  const exp = readExport(opts.exportDir)
+  const exp = readExport(opts.exportDir, opts.variant)
   const report = emptyReport()
   const previous = readManifest(opts.target).files
   const media = new MediaRegistry(knownMedia(previous))

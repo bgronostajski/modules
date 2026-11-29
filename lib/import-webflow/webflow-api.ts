@@ -1,6 +1,8 @@
 // A fresh export directory from the Webflow API v2 (spec API Contracts, `yarn om webflow-export`), in the shape the
 // importer reads: webflow-raw/ (collections, items, pages, DOM, assets, sitemap) and strony/ (the visible text of each
-// static page, from its public HTML). Read-only token (`cms:read`, `pages:read`, `assets:read`); the token is sent in
+// static page, from its public HTML). Each collection is exported in both forms (spec 2026-11-29-unified-astro-emdash.md,
+// Cutover, Freeze and capture): the staged items with drafts and archived ones (items_<slug>.json) and the live items
+// (live/items_<slug>.json), so a published item with pending edits keeps both. Read-only token (`cms:read`, `pages:read`, `assets:read`); the token is sent in
 // the Authorization header only and never written, logged or put in an error message.
 import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
@@ -31,7 +33,7 @@ interface Paged {
 }
 
 /** Calls the API; `path` never holds the token, so errors can name it. Retries 429 and 5xx with backoff. */
-async function api<T>(opts: ExportOptions, path: string): Promise<T> {
+async function api<T>(opts: ExportOptions, path: string, missing?: T): Promise<T> {
   const f = opts.fetch ?? fetch
   const sleep = opts.sleep ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)))
   for (let attempt = 0; ; attempt++) {
@@ -39,6 +41,8 @@ async function api<T>(opts: ExportOptions, path: string): Promise<T> {
       headers: { authorization: `Bearer ${opts.token}`, accept: 'application/json' },
     })
     if (res.ok) return (await res.json()) as T
+    // a collection never published has no live items: the API answers 404 for its live list
+    if (res.status === 404 && missing !== undefined) return missing
     const retryable = res.status === 429 || res.status >= 500
     if (!retryable || attempt >= RETRIES) {
       // the body of a Webflow error holds a message and a code, never the token
@@ -51,12 +55,21 @@ async function api<T>(opts: ExportOptions, path: string): Promise<T> {
 }
 
 /** All pages of a paged list endpoint (`?offset&limit`), concatenated. */
-async function all<T>(opts: ExportOptions, path: string, key: string): Promise<{ list: T[]; total: number }> {
+async function all<T>(
+  opts: ExportOptions,
+  path: string,
+  key: string,
+  missingIsEmpty = false,
+): Promise<{ list: T[]; total: number }> {
   const list: T[] = []
   let total = 0
   for (let offset = 0; ; offset += PAGE) {
     const sep = path.includes('?') ? '&' : '?'
-    const page = await api<Paged & Record<string, unknown>>(opts, `${path}${sep}offset=${offset}&limit=${PAGE}`)
+    const page = await api<Paged & Record<string, unknown>>(
+      opts,
+      `${path}${sep}offset=${offset}&limit=${PAGE}`,
+      missingIsEmpty ? { [key]: [], pagination: { total: 0 } } : undefined,
+    )
     const items = (page[key] as T[] | undefined) ?? []
     list.push(...items)
     total = page.pagination?.total ?? list.length
@@ -114,8 +127,10 @@ export async function exportSite(
     write(raw, `col_${fileSlug(c.slug, 'collection')}.json`, await api(opts, `/collections/${id}`))
     const { list } = await all(opts, `/collections/${id}/items`, 'items')
     write(raw, `items_${fileSlug(c.slug, 'collection')}.json`, list)
+    const { list: live } = await all(opts, `/collections/${id}/items/live`, 'items', true)
+    write(raw, `live/items_${fileSlug(c.slug, 'collection')}.json`, live)
     items += list.length
-    log(`collection ${c.slug}: ${list.length} items`)
+    log(`collection ${c.slug}: ${list.length} items, ${live.length} live`)
   }
 
   const { list: pages } = await all<PageInfo>(opts, `/sites/${site}/pages`, 'pages')

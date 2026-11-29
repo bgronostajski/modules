@@ -1,6 +1,9 @@
 // Reader of a Webflow export directory in the shape of the 24 and 25 Nov export (spec API Contracts): webflow-raw/
 // with pages.json, dom/*.json, collections.json, col_*.json, items_*.json, assets.json and sitemap.xml, plus strony/
-// with the visible text of each page (<slug>.txt) and _pages.json. macOS resource forks (`._*`) are ignored.
+// with the visible text of each page (<slug>.txt) and _pages.json. macOS resource forks (`._*`) are ignored. An export
+// of the freeze (spec 2026-11-29-unified-astro-emdash.md, Cutover, Freeze and capture) also holds the live form of each
+// collection, webflow-raw/live/items_<slug>.json, beside the staged one (`/items` gives staged items with drafts and
+// archived ones, `/items/live` the published form).
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
@@ -61,6 +64,8 @@ export interface WfAsset {
 export interface WebflowExport {
   dir: string
   collections: Map<string, { schema: WfCollection; items: WfItem[] }>
+  /** The live items of each collection, when the export holds them (webflow-raw/live/). */
+  liveItems: Map<string, WfItem[]>
   pages: WfPage[]
   /** DOM nodes per page id. */
   dom: Map<string, WfNode[]>
@@ -86,8 +91,15 @@ function list<T>(data: unknown, key: string): T[] {
   throw new ExportError(`a list of ${key} is expected`)
 }
 
-/** Reads an export directory. Throws ExportError when a required file is missing or malformed. */
-export function readExport(dir: string): WebflowExport {
+/** Which form of the items the importer reads: the staged items (the default), or the live ones. */
+export type ItemVariant = 'staged' | 'live'
+
+/**
+ * Reads an export directory. Throws ExportError when a required file is missing or malformed. With `variant` live,
+ * each collection holds its live items in place of the staged ones (an export without them is refused), so the
+ * importer writes the published form of the site, the live variant the EmDash import publishes under a pending draft.
+ */
+export function readExport(dir: string, variant: ItemVariant = 'staged'): WebflowExport {
   const raw = join(dir, 'webflow-raw')
   if (!existsSync(raw)) throw new ExportError(`${dir}: no webflow-raw/ directory`)
   const visible = (d: string) =>
@@ -108,6 +120,16 @@ export function readExport(dir: string): WebflowExport {
       schema: readJson<WfCollection>(join(raw, f)),
       items: list<WfItem>(readJson(itemsFile), 'items'),
     })
+  }
+
+  const liveItems = new Map<string, WfItem[]>()
+  for (const f of visible(join(raw, 'live'))) {
+    const m = /^items_(.+)\.json$/.exec(f)
+    if (m) liveItems.set(m[1]!, list<WfItem>(readJson(join(raw, 'live', f)), 'items'))
+  }
+  if (variant === 'live') {
+    if (liveItems.size === 0) throw new ExportError(`${raw}: no live/items_*.json; this export holds staged items only`)
+    for (const [slug, c] of collections) c.items = liveItems.get(slug) ?? []
   }
 
   const pagesFile = join(raw, 'pages.json')
@@ -131,7 +153,7 @@ export function readExport(dir: string): WebflowExport {
     text.set(f.slice(0, -4), readFileSync(join(dir, 'strony', f), 'utf8').split('\n'))
   }
 
-  return { dir, collections, pages, dom, assets, text }
+  return { dir, collections, liveItems, pages, dom, assets, text }
 }
 
 /**
