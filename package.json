@@ -12,7 +12,7 @@
     "build": "yarn build:run && yarn build:www",
     "build:run": "node lib/cli.ts emit --data .data && astro build --outDir dist-run",
     "build:www": "astro build --root www",
-    "build:worker": "astro build --config astro.worker.config.ts",
+    "build:worker": "node lib/cli.ts emit --data .data && astro build --config astro.worker.config.ts",
     "dev:worker": "wrangler dev --config dist-worker/server/wrangler.json --persist-to .wrangler/state",
     "check": "tsc --noEmit && tsc -p mcp/tsconfig.json --noEmit && tsc -p workers/old-hosts/tsconfig.json --noEmit && astro check --tsconfig tsconfig.site.json && astro check --root www --tsconfig tsconfig.json && prettier --check . && node lib/cli.ts check-text",
     "test": "vitest run",

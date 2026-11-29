@@ -14,11 +14,14 @@ import {
   runRouteKey,
   runSharedKey,
   RUN_ASSETS_MANIFEST,
+  type InstallThen,
   type RunAssetsManifest,
   type RunRoute,
   type RunRoutes,
   type RunShared,
 } from '../core/run-assets.ts'
+import { receiptPreset } from '../core/lines.ts'
+import { uniqueReceipts } from '../core/unique-receipts.ts'
 import { runSchedule, SCHEDULE_WORKFLOWS } from '../core/schedule.ts'
 import { CategoriesFile, IgnoreFile } from '../schema/policy.ts'
 import type { SiteMeta } from './site-data.ts'
@@ -122,6 +125,68 @@ function categorySeo(yml: string | null): Map<string, string> {
   return out
 }
 
+/** The `then` of each install plan, all that the install example of a listing reads (`installExample`). */
+function installThen(plans: RunShared['plans']): InstallThen {
+  return Object.fromEntries(
+    Object.entries(plans).map(([locator, byLine]) => [
+      locator,
+      Object.fromEntries(Object.entries(byLine).map(([line, p]) => [line, p === null ? null : { then: p.then }])),
+    ]),
+  )
+}
+
+/**
+ * The inputs of each receipt page (`/r/<id>`), cut from all the receipts: what the page used to find in the whole
+ * list. The neighbours are taken as the page took them: the receipts of the same module, line and preset, in the order
+ * of the list, sorted by the time of the run.
+ */
+export function receiptRoutes(
+  all: readonly RunShared['receipts'][number][],
+  entries: readonly RunShared['modules']['entries'][number][],
+): Map<string, RunRoutes['r']> {
+  const receipts = uniqueReceipts(all)
+  const cellOf = (x: (typeof receipts)[number]): string =>
+    JSON.stringify([x.module?.locator ?? null, x.om.line, receiptPreset(x)])
+  const cells = new Map<string, typeof receipts>()
+  for (const x of receipts) {
+    const k = cellOf(x)
+    const list = cells.get(k)
+    if (list) list.push(x)
+    else cells.set(k, [x])
+  }
+  for (const list of cells.values()) list.sort((a, b) => (a.run.at < b.run.at ? -1 : 1))
+  // the position of each receipt in the list, so a cut keeps the order of the list
+  const at = new Map(receipts.map((x, i) => [x.id, i]))
+  const byLocator = new Map(entries.map((e) => [e.locator, e]))
+  const out = new Map<string, RunRoutes['r']>()
+  for (const r of receipts) {
+    const sameCell = cells.get(cellOf(r)) ?? []
+    const i = sameCell.findIndex((x) => x.id === r.id)
+    const prev = i > 0 ? (sameCell[i - 1] ?? null) : null
+    const next = i >= 0 && i < sameCell.length - 1 ? (sameCell[i + 1] ?? null) : null
+    const entry = r.module ? byLocator.get(r.module.locator) : undefined
+    const ids = new Set(
+      [
+        r.id,
+        prev?.id,
+        next?.id,
+        r.baseline?.receipt,
+        entry?.compat.lines[r.om.line]?.receipt,
+        entry?.compat.isolation?.[r.om.line]?.receipt,
+      ].filter((id): id is string => !!id),
+    )
+    const cut = [...ids]
+      .flatMap((id) => {
+        const i = at.get(id)
+        return i === undefined ? [] : [i]
+      })
+      .sort((a, b) => a - b)
+      .map((i) => receipts[i] as (typeof receipts)[number])
+    out.set(r.id, { receipts: cut, prev: prev?.id ?? null, next: next?.id ?? null })
+  }
+  return out
+}
+
 /**
  * The resources of one emit: file path under the resources folder to its JSON text. Resources of one route never hold
  * the input of another, and every key passes `isRunAssetKey`.
@@ -163,16 +228,26 @@ export function compileRunAssets(input: RunAssetsInput): FileMap {
     const m = /^m\/(.+)\/v\/([^/]+)\/facts\.json$/.exec(path)
     if (m) versions.set(m[1] as string, [...(versions.get(m[1] as string) ?? []), m[2] as string])
   }
+  const receipts = site<RunShared['receipts']>('receipts.json') ?? []
+  const plans = site<RunShared['plans']>('plans.json') ?? {}
   for (const e of modules?.entries ?? []) {
     const detail = pub<RunRoutes['m']['detail']>(`m/${e.path}.json`)
     if (detail) route('m', { detail, versions: (versions.get(e.path) ?? []).sort() }, e.path)
+    route(
+      'm-evidence',
+      { receipts: receipts.filter((r) => r.module?.locator === e.locator), plans: plans[e.locator] ?? {} },
+      e.path,
+    )
   }
+  for (const [id, r] of receiptRoutes(receipts, modules?.entries ?? [])) route('r', r, id)
+  for (const m of pub<RunShared['built-in']>('built-in.json')?.modules ?? []) route('built-in', { module: m }, m.id)
   for (const path of input.public.keys()) {
     const m = /^t\/([^/]+\/[^/]+)\.json$/.exec(path)
     if (m && isTemplatePath(m[1] as string)) route('t', pub(path), m[1])
   }
   const seo = categorySeo(p.categories)
-  for (const c of modules?.categories ?? []) route('c', { seo: seo.get(c.id) ?? null }, c.id)
+  const then = installThen(plans)
+  for (const c of modules?.categories ?? []) route('c', { seo: seo.get(c.id) ?? null, plans: then }, c.id)
 
   // a file that does not parse stops emit with its name (the page that read it used to stop the build)
   const parsed = <T>(file: string, read: () => T): T => {

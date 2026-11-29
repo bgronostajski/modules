@@ -93,8 +93,11 @@ describe('repo configuration (spec 3.3, 3.4)', () => {
     expect(pkg.scripts.build).toBe('yarn build:run && yarn build:www')
     expect(pkg.scripts['build:run']).toBe('node lib/cli.ts emit --data .data && astro build --outDir dist-run')
     expect(pkg.scripts['build:www']).toBe('astro build --root www')
-    // the Worker build (WP01 of 2026-11-29-unified-astro-emdash.md) is beside `build`, never a part of it
-    expect(pkg.scripts['build:worker']).toBe('astro build --config astro.worker.config.ts')
+    // the Worker build (WP01 of 2026-11-29-unified-astro-emdash.md) is beside `build`, never a part of it; it emits
+    // first, as build:run does, since its Run pages read the resources of that emit (WP03a)
+    expect(pkg.scripts['build:worker']).toBe(
+      'node lib/cli.ts emit --data .data && astro build --config astro.worker.config.ts',
+    )
     // the built config is named, since no wrangler.jsonc may sit at the root, and the local D1, R2 and KV stay out
     // of dist-worker/, which each build empties
     expect(pkg.scripts['dev:worker']).toBe(

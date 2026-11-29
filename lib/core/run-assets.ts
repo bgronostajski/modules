@@ -2,12 +2,14 @@
 // compiles what the Run pages render from into immutable JSON resources (lib/emit/run-assets.ts): one per shared data
 // set and one per route that has inputs of its own. A page never reads a file: it asks for a resource by key, and a key
 // is made only here, from a closed list of names and a validated route parameter. Where the bytes come from is the
-// `RunAssetSource` behind the loader: the build output today (lib/emit/run-assets-source.ts), the asset binding of a
-// Worker later. Isomorphic: no Node APIs.
+// `RunAssetSource` behind the loader: the build output in Node (lib/emit/run-assets-source.ts), the asset binding in
+// the Worker (lib/emit/run-assets-worker.ts). A detail page reads the resources of its route and the small shared
+// sets; the two large ones (`receipts`, `plans`) reach it already cut to the route (WP03a). Isomorphic: no Node APIs.
 import type { HiveCell } from '../hive/render.ts'
-import { CategoryId, GithubRepo, LocPath } from '../schema/common.ts'
-import type { Change, Receipt } from '../schema/data/index.ts'
-import type { BuiltInIndex } from '../schema/published/builtin.ts'
+import { CategoryId, GithubRepo, LocPath, ModuleId } from '../schema/common.ts'
+import type { Change } from '../schema/data/index.ts'
+import { Receipt } from '../schema/data/receipt.ts'
+import type { BuiltInIndex, BuiltInModule } from '../schema/published/builtin.ts'
 import type { CompatIndex } from '../schema/published/compat.ts'
 import type { ModuleDetail, ModulesIndex } from '../schema/published/modules.ts'
 import type { Radar, Surface } from '../schema/published/radar.ts'
@@ -18,6 +20,40 @@ import type { RunSchedule } from './schedule.ts'
 /** Folder of the resources under the output of `emit` (site/.generated), beside `public/` and never inside it. */
 export const RUN_ASSETS_DIR = 'run-assets'
 export const RUN_ASSETS_MANIFEST = 'manifest'
+/**
+ * Prefix of the resources in the client assets of the Worker build. The Worker reads them through its asset binding
+ * only; the Worker's routing answers 404 for the prefix (WP04), so no render input has a public address.
+ */
+export const RUN_DATA_PREFIX = '/_run-data'
+
+/**
+ * Whether a request path names the prefix or anything under it, in any spelling the asset server would read as it:
+ * percent-encoded characters decoded (an encoded `/` too, so `/_run-data%2Fx` counts), empty segments (`//`) skipped,
+ * any case. The router answers 404 for these.
+ */
+export function isRunDataPath(pathname: string): boolean {
+  const decode = (s: string): string => {
+    try {
+      return decodeURIComponent(s)
+    } catch {
+      // a sequence that does not decode: segment by segment, each left as it is when it does not decode either
+      return s
+        .split('/')
+        .map((seg) => {
+          try {
+            return decodeURIComponent(seg)
+          } catch {
+            return seg
+          }
+        })
+        .join('/')
+    }
+  }
+  const first = decode(pathname)
+    .split('/')
+    .find((seg) => seg !== '')
+  return first !== undefined && first.toLowerCase() === RUN_DATA_PREFIX.slice(1)
+}
 
 /**
  * Which catalog commit a build shows (finding of 25 Oct: a preview link served a build 40 commits behind main and
@@ -100,14 +136,33 @@ export const RUN_SHARED_REQUIRED = [
 ] as const satisfies readonly (keyof RunShared)[]
 export const RUN_SHARED_OPTIONAL = ['radar', 'surface', 'templates'] as const satisfies readonly (keyof RunShared)[]
 
+/** The `then` of each install plan by locator and line: all that the install example of a listing reads. */
+export type InstallThen = Record<string, Record<string, { then: string[] } | null>>
+
 /** The inputs of one route beyond the shared data (`route/<route>` or `route/<route>/<parameter>`). */
 export interface RunRoutes {
   /** `/m/<path>`: `/m/<path>.json` and the versions that have published facts (`/m/<path>/v/<version>/`). */
   m: { detail: ModuleDetail; versions: string[] }
+  /**
+   * `/m/<path>`, the part cut from the large shared sets: the module's receipts as they are in `data/receipts`
+   * (same order, retries included) and its install plans by line. One for every entry of the index.
+   */
+  'm-evidence': { receipts: Receipt[]; plans: Record<string, InstallPlan | null> }
   /** `/t/<owner>/<repo>`: `/t/<owner>/<repo>.json`. */
   t: TemplateDetail
-  /** `/c/<category>`: `seo` of policy/categories.yml, when the curator wrote one. */
-  c: { seo: string | null }
+  /**
+   * `/c/<category>`: `seo` of policy/categories.yml, when the curator wrote one, and the `then` of the install plans
+   * for the install example.
+   */
+  c: { seo: string | null; plans: InstallThen }
+  /**
+   * `/r/<id>`: the receipts the page shows (itself, its neighbours in the cell, its baseline and the receipts of the
+   * line's cells), deduplicated by `uniqueReceipts` and in the order of `data/receipts`, and the previous and next
+   * receipt of the same module, line and preset.
+   */
+  r: { receipts: Receipt[]; prev: string | null; next: string | null }
+  /** `/built-in/<id>`: the built-in module. */
+  'built-in': { module: BuiltInModule }
   /** `/quality`: the text of quality/checklist/v1.md and quality/revocations.yml as parsed. */
   quality: { checklist: string; revocations: unknown }
   /** `/submit`: the categories and the ignore list of policy/, and the text of every descriptor by entry path. */
@@ -136,10 +191,24 @@ export function isTemplatePath(path: string): boolean {
 /** Routes whose resource is chosen by a route parameter, and the rule that parameter must pass. */
 const PARAMETER: Partial<Record<RunRoute, (param: string) => boolean>> = {
   m: (p) => LocPath.safeParse(p).success,
+  'm-evidence': (p) => LocPath.safeParse(p).success,
   t: isTemplatePath,
   c: (p) => CategoryId.safeParse(p).success,
+  r: (p) => Receipt.shape.id.safeParse(p).success,
+  'built-in': (p) => ModuleId.safeParse(p).success,
 }
-const ROUTES: readonly RunRoute[] = ['m', 't', 'c', 'quality', 'submit', 'radar', 'for-agents']
+const ROUTES: readonly RunRoute[] = [
+  'm',
+  'm-evidence',
+  't',
+  'c',
+  'r',
+  'built-in',
+  'quality',
+  'submit',
+  'radar',
+  'for-agents',
+]
 
 /** Key of a shared data set, or null for a name outside the list. */
 export function runSharedKey(name: string): string | null {
@@ -206,6 +275,10 @@ export interface RunData {
 export interface RunAssets {
   /** The shared data sets, read once. Rejects with `RunDataMissing` when a required one is not there. */
   data(): Promise<RunData>
+  /** One shared data set, or null when it is not in this build. */
+  shared<K extends keyof RunShared>(name: K): Promise<RunShared[K] | null>
+  /** As `shared`, for a page that cannot render without it. */
+  requireShared<K extends keyof RunShared>(name: K): Promise<RunShared[K]>
   /** The resource of a route, or null when the key is not valid or nothing was compiled for it. */
   route<R extends RunRoute>(route: R, param?: string): Promise<RunRoutes[R] | null>
   /** As `route`, for a page that cannot render without it. */
@@ -213,15 +286,31 @@ export interface RunAssets {
   manifest(): Promise<RunAssetsManifest | null>
 }
 
+/** How many route resources a loader keeps: the shared sets stay, a route's resources only while they are recent. */
+export const ROUTE_CACHE_SIZE = 32
+
 /**
- * The loader over a source. Resources are immutable, so each is read and parsed once. A miss or a failed read is not
- * kept: a resource that `emit` writes later (`astro dev` started before the first emit) is found on the next request.
+ * The loader over a source. Resources are immutable, so each is read and parsed once. The shared sets and the manifest
+ * are kept for the life of the loader; the resources of routes are kept for the `routeCacheSize` most recently read,
+ * so a Worker isolate that serves every page does not hold the whole catalog. A miss or a failed read is not kept: a
+ * resource that `emit` writes later (`astro dev` started before the first emit) is found on the next request.
  */
-export function createRunAssets(source: RunAssetSource): RunAssets {
-  const cache = new Map<string, Promise<unknown>>()
+export function createRunAssets(
+  source: RunAssetSource,
+  { routeCacheSize = ROUTE_CACHE_SIZE }: { routeCacheSize?: number } = {},
+): RunAssets {
+  const kept = new Map<string, Promise<unknown>>()
+  const recent = new Map<string, Promise<unknown>>()
   const read = <T>(key: string): Promise<T | null> => {
+    const cache = key.startsWith('route/') ? recent : kept
     let hit = cache.get(key)
-    if (!hit) {
+    if (hit) {
+      if (cache === recent) {
+        // most recent last
+        recent.delete(key)
+        recent.set(key, hit)
+      }
+    } else {
       const reading = source.read(key).then((text) => (text === null ? null : (JSON.parse(text) as unknown)))
       const forget = (): void => {
         if (cache.get(key) === reading) cache.delete(key)
@@ -229,6 +318,11 @@ export function createRunAssets(source: RunAssetSource): RunAssets {
       reading.then((v) => (v === null ? forget() : undefined), forget)
       hit = reading
       cache.set(key, hit)
+      if (cache === recent)
+        for (const oldest of recent.keys()) {
+          if (recent.size <= routeCacheSize) break
+          recent.delete(oldest)
+        }
     }
     return hit as Promise<T | null>
   }
@@ -271,6 +365,8 @@ export function createRunAssets(source: RunAssetSource): RunAssets {
       all = loading
       return loading
     },
+    shared,
+    requireShared: required,
     route,
     requireRoute: async (name, param) => {
       const v = await route(name, param)
