@@ -867,6 +867,13 @@ export const RESERVED_SEGMENTS = [
   'robots',
   '404',
   'og',
+  // the one Worker of the unified site (spec 2026-11-29-unified-astro-emdash.md, Data Model): EmDash's admin and API,
+  // and the routes the Astro server and its Cloudflare adapter add (images, server islands, actions); none of them is
+  // a slug (SLUG_RE has no `_`), they are listed so the names are never given to a page
+  '_emdash',
+  '_image',
+  '_server-islands',
+  '_actions',
 ] as const
 
 /**
