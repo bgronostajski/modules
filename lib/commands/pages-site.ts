@@ -15,7 +15,9 @@
 // merged layout, listing the main site addresses the pages link that Webflow still serves. The root _redirects of the
 // merged layout ends with the rules of www/content/redirects.yaml (lib/emit/www-redirects.ts): `--merge` takes them
 // from dist-www/_redirects, which the www build writes, and `--check` wants them equal to the yaml of this checkout,
-// with no loop, no chain longer than one hop and within the Pages limits. `--merge` also makes every link to the main
+// with no loop, no chain longer than one hop and within the Pages limits. The root llms.txt is the main site's
+// (lib/emit/www-llms.ts): `--check` wants it equal to www/content/llms.txt of this checkout with the link to the
+// catalog's own under the base. `--merge` also makes every link to the main
 // site's address of a page the upload serves root relative, and `--check` fails on one left absolute (the rule is in
 // lib/emit/pages-merge.ts, localizeHrefs); the catalog-only layout keeps its absolute links.
 // With PAGES_SERVE_ORIGIN (owner's decision of 26 Nov 2026: the merged site on modules.openmercato.com before the www
@@ -43,10 +45,14 @@ import {
 } from '../core/site-host.ts'
 import { checkPagesLayout } from '../emit/pages-layout.ts'
 import { checkMergedLayout, MERGE_DIRS, mergeConfigProblem, mergePagesSite } from '../emit/pages-merge.ts'
+import { WWW_LLMS_FILE } from '../emit/www-llms.ts'
 import { parseWwwRedirects, wwwRedirectsText } from '../emit/www-redirects.ts'
 
 /** The main site's redirects, relative to the repository root. */
 export const WWW_REDIRECTS_YAML = 'www/content/redirects.yaml'
+
+/** The main site's llms.txt, relative to the repository root. */
+export const WWW_LLMS_TXT = `www/content/${WWW_LLMS_FILE}`
 
 export const description =
   'write functions/site.ts from SITE_URL, BASE_PATH and HOME_PATH; --merge composes dist/; --check <dist> checks the layout; --settings checks the variables only'
@@ -167,7 +173,10 @@ function run(ctx: CommandContext, merge: boolean, check: string | null, settings
     return EXIT_ENV
   }
   let wwwRedirects: string | undefined
+  let wwwLlms: string | undefined
   if (merged) {
+    const llms = join(ctx.root, WWW_LLMS_TXT)
+    if (existsSync(llms)) wwwLlms = readFileSync(llms, 'utf8')
     const yaml = join(ctx.root, WWW_REDIRECTS_YAML)
     try {
       wwwRedirects = wwwRedirectsText(existsSync(yaml) ? parseWwwRedirects(readFileSync(yaml, 'utf8'), yaml) : [])
@@ -177,7 +186,7 @@ function run(ctx: CommandContext, merge: boolean, check: string | null, settings
     }
   }
   const result = merged
-    ? checkMergedLayout(dist, c, 50, noindex, wwwRedirects)
+    ? checkMergedLayout(dist, c, 50, noindex, wwwRedirects, wwwLlms)
     : { problems: checkPagesLayout(dist, c, 50, noindex), pending: [] }
   const problems = result.problems
   if (have !== want) problems.unshift(`${SITE_MODULE} is not for ${siteRoot(c)}; run yarn om pages-site`)

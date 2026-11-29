@@ -35,7 +35,7 @@ export function readContent(contentDir: string): { bySource: Map<string, Content
   return { bySource, other }
 }
 
-/** True for a content path a Strapi type holds (the pull owns it), false for embeds, the import manifest and others. */
+/** True for a content path a Strapi type holds (the pull owns it), false for embeds, the import manifest, llms.txt and others. */
 export function heldByStrapi(path: string): boolean {
   return sourceOf(path) !== undefined && !NOT_IN_STRAPI.some((n) => n.match.test(path))
 }

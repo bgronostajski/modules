@@ -19,6 +19,10 @@ export interface ContentFile {
 export const NOT_IN_STRAPI: readonly { match: RegExp; why: string }[] = [
   { match: /^embeds\//, why: 'an HTML embed of a post, code that needs review (Stays in code)' },
   { match: /^\.webflow-import\.json$/, why: 'the import manifest of the Webflow importer, not content' },
+  {
+    match: /^llms\.txt$/,
+    why: 'the /llms.txt of the main site, a file for agents that changes with the site (Stays in code)',
+  },
 ]
 
 /** The source of a file of www/content: a collection of lib/schema/www-content.ts or a JSON file; undefined for none. */

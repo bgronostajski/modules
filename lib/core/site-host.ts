@@ -275,7 +275,9 @@ export const MERGED_STATIC_DIRS = ['_astro', 'media', 'files', 'og'] as const
  * dist/_routes.json of the merged layout (audit of 27 Nov 2026): pagesRoutes() of the catalog, and also the main site's
  * static folders (MERGED_STATIC_DIRS), its robots.txt and its sitemap files (`sitemaps`, the names at the root of the
  * upload), so those requests are plain static files and no Function invocation. The main site's robots.txt is the one
- * at the root, on every host, with the same _headers as /run/robots.txt.
+ * at the root, on every host, with the same _headers as /run/robots.txt. Its /llms.txt is not in the list on purpose:
+ * on the old hosts the Function answers that address with the catalog's copy (hostFile, hostServe), and only the main
+ * site's host and a `*.pages.dev` address get the root file.
  */
 export function mergedPagesRoutes(base: string, sitemaps: readonly string[] = []): PagesRoutes {
   const r = pagesRoutes(base)

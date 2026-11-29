@@ -32,6 +32,7 @@ import {
   mergedRobots,
   mergePagesSite,
   REDIRECT_CHECK,
+  SHARED_ROOT_FILES,
   redirectProblems,
   redirectRules,
   servedLocalHref,
@@ -39,6 +40,7 @@ import {
   sitemapIndexXml,
   sitemapLocs,
 } from '../../lib/emit/pages-merge.ts'
+import { wwwLlmsSection, wwwLlmsText } from '../../lib/emit/www-llms.ts'
 import { wwwRedirectsText } from '../../lib/emit/www-redirects.ts'
 import { PUBLISHED_SCHEMAS } from '../../lib/schema/json-schema.ts'
 
@@ -74,6 +76,11 @@ LLMs: https://www.openmercato.com/llms.txt
 Sitemap: https://www.openmercato.com/sitemap-index.xml
 `
 
+/** www/content/llms.txt of the fixture, and the catalog's own llms.txt under /run. */
+const WWW_LLMS =
+  '# Open Mercato\n\n\n> The main site.\n\n\n## Product\n- [Product](https://www.openmercato.com/product): Features.\n'
+const RUN_LLMS = '# Open Mercato Modules\n\n> Registry of modules.\n'
+
 function put(file: string, text: string): void {
   mkdirSync(dirname(file), { recursive: true })
   writeFileSync(file, text)
@@ -95,6 +102,7 @@ function runBuild(dir: string, noindex = false): void {
   put(join(s, 'templates.json'), '{"templates":[]}\n')
   put(join(s, 'picker.json'), '{"modules":[]}\n')
   put(join(s, 'robots.txt'), 'User-agent: *\nAllow: /\n')
+  put(join(s, 'llms.txt'), RUN_LLMS)
   put(join(s, 'sitemap-index.xml'), sitemapIndexXml([`${ORIGIN}/run/sitemap-0.xml`]))
   put(join(s, 'sitemap-0.xml'), `<urlset><url><loc>${ORIGIN}/run/modules</loc></url></urlset>`)
   for (const n of PUBLISHED_SCHEMAS) put(join(s, 'schema', `${n}-1.json`), JSON.stringify({ $id: schemaUrl(n) }))
@@ -111,6 +119,7 @@ function wwwBuild(dir: string): void {
   )
   put(join(dir, '404.html'), '<a href="/">home</a><a href="/run/modules">Run</a>')
   put(join(dir, '_astro', 'Base.css'), 'body{}')
+  put(join(dir, 'llms.txt'), wwwLlmsText(WWW_LLMS, WWW))
   put(join(dir, 'sitemap-index.xml'), sitemapIndexXml([`${ORIGIN}/sitemap-0.xml`]))
   put(join(dir, 'sitemap-0.xml'), `<urlset><url><loc>${ORIGIN}/</loc></url></urlset>`)
 }
@@ -311,6 +320,83 @@ describe('the merged layout (pages-site --merge)', () => {
     expect(problems).toMatch(/does not list https:\/\/www\.openmercato\.com\/run\/sitemap-0\.xml/)
     rmSync(join(dirs.out, 'robots.txt'))
     expect(checkMergedLayout(dirs.out, WWW).problems.join('\n')).toMatch(/robots\.txt is missing/)
+  })
+
+  // owner's decision 1a of 29 Nov 2026: the root llms.txt is the main site's, /run/llms.txt stays the catalog's
+  it.each([
+    ['indexed', false],
+    ['noindex', true],
+  ])('the %s merged build has the main site llms.txt at the root and the catalog one unchanged', (_, noindex) => {
+    runBuild(dirs.run, noindex)
+    wwwBuild(dirs.www)
+    put(join(dirs.www, 'product.html'), '<a href="/">home</a>')
+    mergePagesSite(dirs, WWW, noindex)
+    const at = (f: string): string => readFileSync(join(dirs.out, f), 'utf8')
+    expect(at('llms.txt')).toBe(
+      `${WWW_LLMS}\n\n## Modules\n- [Modules catalog for agents](https://www.openmercato.com/run/llms.txt): ` +
+        'The llms.txt of the Open Mercato modules catalog, with how to find, check and install a module.\n',
+    )
+    expect(at('run/llms.txt')).toBe(RUN_LLMS)
+    expect(readFileSync(join(dirs.out, 'run', 'llms.txt'))).toEqual(readFileSync(join(dirs.run, 'run', 'llms.txt')))
+    // the file robots.txt names in its LLMs line is in the upload
+    if (!noindex) expect(at('robots.txt')).toContain(`LLMs: ${ORIGIN}/llms.txt\n`)
+    // a Function still answers /llms.txt on the old hosts, so the file is no static route
+    expect(JSON.parse(at('_routes.json')).exclude).not.toContain('/llms.txt')
+    expect(checkMergedLayout(dirs.out, WWW, 50, noindex, undefined, WWW_LLMS)).toEqual({ problems: [], pending: [] })
+  })
+
+  it('checks the root llms.txt and that no other file of the main site takes a name of the catalog', () => {
+    runBuild(dirs.run)
+    wwwBuild(dirs.www)
+    put(join(dirs.www, 'product.html'), '<a href="/">home</a>')
+    mergePagesSite(dirs, WWW)
+    const check = (llms?: string): string =>
+      checkMergedLayout(dirs.out, WWW, 50, false, undefined, llms).problems.join('\n')
+    expect(check(WWW_LLMS)).toBe('')
+    // www/content/llms.txt edited after the build
+    expect(check(`${WWW_LLMS}more\n`)).toMatch(
+      /dist\/llms\.txt differs from www\/content\/llms\.txt; build www and merge again$/,
+    )
+    // the catalog's copy at the root, as the Functions answer on the old hosts, is not the main site's file
+    writeFileSync(join(dirs.out, 'llms.txt'), RUN_LLMS)
+    expect(check()).toMatch(
+      /dist\/llms\.txt is not the main site's: it does not end with the link to \/run\/llms\.txt$/,
+    )
+    // a section for another base
+    writeFileSync(join(dirs.out, 'llms.txt'), wwwLlmsText(WWW_LLMS, { ...WWW, base: '/modules' }))
+    expect(check()).toMatch(/is not the main site's/)
+    writeFileSync(join(dirs.out, 'llms.txt'), wwwLlmsText(WWW_LLMS, WWW))
+    rmSync(join(dirs.out, 'run', 'llms.txt'))
+    expect(check()).toMatch(/dist\/llms\.txt links \/run\/llms\.txt, which is not in the build$/)
+    put(join(dirs.out, 'run', 'llms.txt'), RUN_LLMS)
+    rmSync(join(dirs.out, 'llms.txt'))
+    expect(check()).toMatch(/dist\/llms\.txt is missing$/)
+    writeFileSync(join(dirs.out, 'llms.txt'), wwwLlmsText(WWW_LLMS, WWW))
+    expect(check()).toBe('')
+
+    // the two shared names, and no third: the old hosts would answer the catalog's copy and hide the main site's
+    expect(SHARED_ROOT_FILES).toEqual(['robots.txt', 'llms.txt'])
+    put(join(dirs.out, 'favicon.png'), 'main icon')
+    put(join(dirs.out, 'm', 'x.md'), 'main text')
+    put(join(dirs.out, 'run', 'm', 'x.md'), 'catalog text')
+    // a static folder of the main site runs no Function, and a page is asked from the main site first
+    put(join(dirs.out, 'media', 'x.png'), 'main image')
+    put(join(dirs.out, 'run', 'media', 'x.png'), 'catalog image')
+    const shared = check()
+    expect(shared).toMatch(
+      /dist\/favicon\.png shares its name with \S*dist\/run\/favicon\.png; only robots\.txt and llms\.txt may$/m,
+    )
+    expect(shared).toMatch(/dist\/m\/x\.md shares its name with \S*dist\/run\/m\/x\.md/)
+    expect(shared.split('\n')).toHaveLength(2)
+  })
+
+  it('the section of the main site llms.txt follows the base, and a BOM or CRLF of the source is dropped', () => {
+    expect(wwwLlmsSection(WWW)).toContain('(https://www.openmercato.com/run/llms.txt)')
+    expect(wwwLlmsSection({ origin: ORIGIN, base: '/' })).toContain('(https://www.openmercato.com/llms.txt)')
+    expect(wwwLlmsText('\uFEFF# Open Mercato\r\n\r\n> x\r\n', WWW)).toBe(
+      `# Open Mercato\n\n> x\n\n\n${wwwLlmsSection(WWW)}`,
+    )
+    expect(wwwLlmsText(WWW_LLMS, WWW).startsWith(WWW_LLMS)).toBe(true)
   })
 
   it('counts _redirects rules as Pages does and keeps a margin below its limits', () => {

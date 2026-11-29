@@ -15,8 +15,9 @@
 // - Media cache: a file whose documentId and updatedAt equal the snapshot manifest's, and whose snapshot copy still has
 //   the manifest's SHA-256, is reused; every other file is downloaded, and one whose bytes differ from the manifest is
 //   named.
-// - Replace, only for a valid tree: the files of www/content a Strapi type holds (embeds and the import manifest stay),
-//   public/media and public/files, and manifest.json. `--check` replaces nothing and lists the files that differ.
+// - Replace, only for a valid tree: the files of www/content a Strapi type holds (embeds, llms.txt and the import
+//   manifest stay), public/media and public/files, and manifest.json. `--check` replaces nothing and lists the files
+//   that differ.
 //
 // A tree is laid out as `www/`: `content/`, `public/media/`, `public/files/`, `manifest.json`. The snapshot is
 // `--snapshot <dir>` in the same layout, else the tree being replaced.

@@ -1,7 +1,7 @@
 // The `www-content` snapshot (Strapi CMS spec 2026-11-27-www-strapi-cms.md, Components and API Contracts, `pages`
 // workflow; Step 4.1): the tree a pull wrote, as the snapshot job commits it, and any such tree laid over www/ of the
 // checkout for a build. A tree is laid out as www/ and as `www-pull --snapshot` reads it: content/ (the files a Strapi
-// type holds; no embeds, no import manifest), public/media/, public/files/, manifest.json. In the snapshot,
+// type holds; no embeds, no llms.txt, no import manifest), public/media/, public/files/, manifest.json. In the snapshot,
 // redirects.yaml holds only its rules of source `manual`: a build that uses a snapshot takes the other rules (and their
 // comments) from its own checkout, so generated redirects always come from the commit being built.
 import { cpSync, existsSync, lstatSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
@@ -59,7 +59,7 @@ export function snapshotTree(pulled: string, dest: string): void {
 
 /**
  * Lays a tree (a pull's, or a snapshot) over the site tree `www`: every content file a Strapi type holds is replaced
- * by the tree's (embeds and the import manifest stay), redirects.yaml becomes the checkout's rules of other sources
+ * by the tree's (embeds, llms.txt and the import manifest stay), redirects.yaml becomes the checkout's rules of other sources
  * followed by the tree's manual rules, and public/media and public/files become the tree's. The tree is checked first,
  * so a tree that is not one changes nothing.
  */

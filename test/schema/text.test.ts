@@ -79,6 +79,10 @@ describe('check-text', () => {
     expect(inScope('lib/core/text.ts')).toBe(false)
     // media copied byte for byte by the Webflow importer are not texts of the repository
     expect(inScope('www/public/media/blog/x-chart.svg')).toBe(false)
+    // the main site's llms.txt is the text live Webflow served, kept as it was; no other file beside it is skipped
+    expect(inScope('www/content/llms.txt')).toBe(false)
+    expect(inScope('www/content/navigation.json')).toBe(true)
+    expect(inScope('www/content/llms.txt.md')).toBe(true)
     // so are the rich-text embeds of posts (their scripts are code)
     expect(inScope('www/content/embeds/blog-x-1.html')).toBe(false)
     expect(inScope('www/content/blog/x.md')).toBe(true)

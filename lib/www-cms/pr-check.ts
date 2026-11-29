@@ -28,12 +28,16 @@ export interface PrCheckResult {
 }
 
 /**
- * www/content files that stay files after the source switch: the embeds and redirects.yaml (spec, Stays in code), and
- * the import manifest of the Webflow importer, which is not content and which the pull never writes (NOT_IN_STRAPI in
- * files.ts).
+ * www/content files that stay files after the source switch: the embeds, redirects.yaml and llms.txt (spec, Stays in
+ * code; no Strapi type holds llms.txt, so the pull never writes it), and the import manifest of the Webflow importer,
+ * which is not content and which the pull never writes (NOT_IN_STRAPI in files.ts).
  */
 const KEPT_PREFIX = 'www/content/embeds/'
-const KEPT_FILES: readonly string[] = ['www/content/redirects.yaml', 'www/content/.webflow-import.json']
+const KEPT_FILES: readonly string[] = [
+  'www/content/redirects.yaml',
+  'www/content/llms.txt',
+  'www/content/.webflow-import.json',
+]
 const OWNED_PREFIXES = ['www/content/', 'www/public/media/', 'www/public/files/'] as const
 
 /** Whether Strapi is the source of this path after the source switch. */
@@ -82,7 +86,7 @@ export function checkContentPr(x: PrCheckInput): PrCheckResult {
       why,
       'The next site build overwrites these files with the content of Strapi, so the change would be lost:',
       ...owned.map((p) => `- ${p}`),
-      'Edit the content in Strapi (docs/RUNBOOK.md, Publishing). www/content/embeds/ and www/content/redirects.yaml stay files.',
+      'Edit the content in Strapi (docs/RUNBOOK.md, Publishing). www/content/embeds/, www/content/redirects.yaml and www/content/llms.txt stay files.',
     ],
   }
 }

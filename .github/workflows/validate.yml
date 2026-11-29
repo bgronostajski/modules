@@ -206,7 +206,7 @@ jobs:
 
   # Strapi CMS spec 2026-11-27-www-strapi-cms.md, Step 6.2: once Strapi is the source of the main site (the repository
   # variable WWW_CONTENT_SOURCE is `strapi`), the next build overwrites www/content and the media with the pull, so a
-  # pull request that changes www/content/** (except embeds/ and redirects.yaml), www/public/media/** or
+  # pull request that changes www/content/** (except embeds/, redirects.yaml and llms.txt), www/public/media/** or
   # www/public/files/** fails here instead of losing its edit. Unset, `files` or `shadow`: the job passes. A pull
   # request from a fork that gets no value for the variable is treated as `strapi` (lib/www-cms/pr-check.ts). The
   # variable is no secret; the command imports no dependency, so there is no install. Not a required check: the pull

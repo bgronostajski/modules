@@ -1,7 +1,7 @@
 // `yarn om check-text`: no U+2014, U+2013 or control characters in human texts (spec 0.7, 3.5).
 // Scope: site/src/**, www/**, modules/**, templates/**, policy/**, quality/**, docs/**, .github/**, skills/**, plugins/**,
 // cms/src/**, cms/config/**,
-// lib/core/main-site.ts (the names of the Run pages; the navbar and the footer are www/content/*.json) and every *.md, except test/fixtures/**, www/public/media/**, www/content/embeds/** and generated or vendored directories. Optional args restrict the check to given
+// lib/core/main-site.ts (the names of the Run pages; the navbar and the footer are www/content/*.json) and every *.md, except test/fixtures/**, www/public/media/**, www/content/embeds/**, www/content/llms.txt and generated or vendored directories. Optional args restrict the check to given
 // files.
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, relative, sep } from 'node:path'
@@ -30,7 +30,10 @@ const SKIP_DIRS = new Set([
 // www/content/embeds/: the rich-text embeds of posts (interactive tools), which the importer keeps byte for byte; their
 // scripts may hold a control character in a string (a barcode's character range). The importer itself stops an embed
 // with a long dash, so the text people read there keeps the A5 rule.
+// www/content/llms.txt: the text live Webflow served at /llms.txt on 29 Nov 2026, kept as it was by the owner's
+// decision of that day (lib/emit/www-llms.ts); its summary line holds a long dash.
 const SKIP_PREFIXES = ['test/fixtures/', 'site/.generated/', 'www/public/media/', 'www/content/embeds/']
+const SKIP_FILES = ['www/content/llms.txt']
 const TEXT_DIRS = [
   'site/src/',
   'www/',
@@ -54,7 +57,7 @@ export const description = 'ban long dashes and control characters in texts'
 
 /** Whether a repo-relative path is in scope of check-text. */
 export function inScope(rel: string): boolean {
-  if (SKIP_PREFIXES.some((p) => rel.startsWith(p))) return false
+  if (SKIP_PREFIXES.some((p) => rel.startsWith(p)) || SKIP_FILES.includes(rel)) return false
   if (rel.endsWith('.md') || TEXT_FILES.includes(rel)) return true
   return TEXT_DIRS.some((d) => rel.startsWith(d)) && TEXT_EXT.test(rel)
 }

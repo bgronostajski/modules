@@ -9,8 +9,10 @@ import { join, relative, resolve, sep } from 'node:path'
 import { isMainSiteLink, MAIN_SITE_ORIGIN } from '../core/main-site.ts'
 import {
   FIXED_ROOT_FILES,
+  isFilePath,
   isNested,
   isSitemapPath,
+  MERGED_STATIC_DIRS,
   mergedHeaders,
   mergedPagesRoutes,
   NOINDEX_ROBOTS,
@@ -21,6 +23,7 @@ import {
 } from '../core/site-host.ts'
 import { NON_PAGE_SEGMENTS } from '../schema/www-content.ts'
 import { checkPagesLayout, htmlRefs, nestedRootEntries, NOINDEX_ROOT_FILE } from './pages-layout.ts'
+import { WWW_LLMS_FILE, wwwLlmsSection, wwwLlmsText } from './www-llms.ts'
 import {
   DYNAMIC_TO,
   pagesRules,
@@ -42,6 +45,16 @@ export const MERGE_ROOT_FILES = ['_redirects', NOINDEX_ROOT_FILE, 'robots.txt', 
 
 /** Root files of the main site's build that the merge reads and composes instead of copying. */
 const WWW_MERGED_FILES = new Set<string>([WWW_REDIRECTS_FILE, 'sitemap-index.xml'])
+
+/**
+ * The file names both parts publish, the main site at the root and the catalog under its base (RUNBOOK, Files on
+ * modules.openmercato.com): robots.txt, which the merge writes at the root, and llms.txt, the main site's own
+ * (lib/emit/www-llms.ts). On the main site's host the root file answers. On the other hosts of the Pages project
+ * /robots.txt is the root file too (no Function, mergedPagesRoutes) and /llms.txt is the catalog's copy, as released
+ * tools expect (hostFile, hostServe). Any other machine-readable file of the main site outside its static folders that
+ * the catalog also has under its base would be hidden on those hosts without a word, so the check refuses it.
+ */
+export const SHARED_ROOT_FILES: readonly string[] = ['robots.txt', WWW_LLMS_FILE]
 
 /** Cloudflare Pages limits of _redirects (2,000 static and 100 dynamic rules) and the check's margin below them. */
 export const REDIRECT_LIMITS = { static: 2000, dynamic: 100 } as const
@@ -532,6 +545,9 @@ export interface MergedCheck {
  * The main site's part of _redirects (after mergedRedirects(c)) must be a dist-www/_redirects text, equal to
  * `wwwRedirects` when given (wwwRedirectsText() of www/content/redirects.yaml), with no loop, no chain longer than one
  * hop, no source that hides a file of the upload, and every target on this origin a page or a file of it.
+ * The root llms.txt is the main site's: it ends with wwwLlmsSection(c), whose link the upload serves, and equals
+ * wwwLlmsText() of `wwwLlms` when given (the text of www/content/llms.txt). No other file of the main site shares its
+ * path with a file of the catalog under the base (SHARED_ROOT_FILES).
  */
 export function checkMergedLayout(
   root: string,
@@ -539,6 +555,7 @@ export function checkMergedLayout(
   max = 50,
   noindex = false,
   wwwRedirects?: string,
+  wwwLlms?: string,
 ): MergedCheck {
   const problems: string[] = []
   const pending = new Set<string>()
@@ -581,7 +598,7 @@ export function checkMergedLayout(
   }))
     say(p)
 
-  for (const f of ['index.html', '404.html', '_redirects', 'robots.txt', 'sitemap-index.xml'])
+  for (const f of ['index.html', '404.html', '_redirects', 'robots.txt', WWW_LLMS_FILE, 'sitemap-index.xml'])
     if (!existsSync(join(root, f))) say(`${shown(join(root, f))} is missing`)
   if (redirectsText !== null) {
     const at = shown(join(root, '_redirects'))
@@ -602,6 +619,16 @@ export function checkMergedLayout(
   const robots = read('robots.txt')
   if (robots !== null && robots !== mergedRobots(c, noindex))
     say(`${shown(join(root, 'robots.txt'))} is not mergedRobots()${noindex ? ' of a noindex build' : ''}`)
+
+  const llms = read(WWW_LLMS_FILE)
+  if (llms !== null) {
+    const at = shown(join(root, WWW_LLMS_FILE))
+    if (wwwLlms !== undefined && llms !== wwwLlmsText(wwwLlms, c))
+      say(`${at} differs from www/content/${WWW_LLMS_FILE}; build www and merge again`)
+    else if (!llms.endsWith(`\n${wwwLlmsSection(c)}`))
+      say(`${at} is not the main site's: it does not end with the link to ${c.base}/${WWW_LLMS_FILE}`)
+    if (!serves(`${c.base}/${WWW_LLMS_FILE}`)) say(`${at} links ${c.base}/${WWW_LLMS_FILE}, which is not in the build`)
+  }
 
   const index = read('sitemap-index.xml')
   if (index !== null) {
@@ -636,6 +663,18 @@ export function checkMergedLayout(
     const p = join(root, name)
     if (statSync(p).isDirectory()) pages.push(...walk(p).filter((f) => f.endsWith('.html')))
     else if (name.endsWith('.html')) pages.push(p)
+  }
+  // a file of the main site with the catalog's name: the hosts that answer the catalog's copy first would hide it
+  const site = join(root, siteDir(c))
+  const staticDirs = new Set<string>(MERGED_STATIC_DIRS)
+  for (const name of readdirSync(root).sort()) {
+    if (runNames.has(name) || staticDirs.has(name)) continue
+    const p = join(root, name)
+    for (const f of statSync(p).isDirectory() ? walk(p) : [p]) {
+      const rel = toPosix(relative(root, f))
+      if (!isFilePath(`/${rel}`) || SHARED_ROOT_FILES.includes(rel) || !existsSync(join(site, rel))) continue
+      say(`${shown(f)} shares its name with ${shown(join(site, rel))}; only ${SHARED_ROOT_FILES.join(' and ')} may`)
+    }
   }
   // the rule of localizeHrefs(): no page of either part links a page of this upload by the main site's address
   const servedHere = servedIn(root)
