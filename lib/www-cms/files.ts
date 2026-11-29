@@ -61,6 +61,12 @@ export function splitRedirects(text: string): { kept: string; manual: Record<str
   return { kept: text.slice(0, cut), manual: rules.slice(first) }
 }
 
+/** How many rules, of any source, a redirects.yaml holds; none when it is not a list (an emptied file). */
+export function redirectRuleCount(text: string): number {
+  const seq = parseDocument(text).contents
+  return isSeq(seq) ? seq.items.length : 0
+}
+
 /** The entries of one content file, as the mapping reads them; redirects.yaml gives its manual rules only. */
 export function entriesOf(source: string, file: ContentFile): FileEntry[] {
   const where = file.path

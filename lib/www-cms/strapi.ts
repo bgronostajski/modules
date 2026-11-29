@@ -127,10 +127,16 @@ export async function readUploads(client: Client): Promise<Upload[]> {
 /** A site folder the push lays files out in: a path of slug-like names under `/media` or `/files`. */
 export const siteFolder = (path: string): boolean => /^\/(?:media|files)(?:\/[a-z0-9][a-z0-9._-]*)*$/.test(path)
 
+/** The site folder in an upload's caption: the mark of a file the push uploaded. An editor's upload has none. */
+export function siteFolderOf(file: Upload): string | undefined {
+  const folder = typeof file.caption === 'string' ? file.caption : undefined
+  return folder !== undefined && siteFolder(folder) && !file.name.includes('/') ? folder : undefined
+}
+
 /** The site path of an upload, from the site folder in its caption. */
 export function pathOf(file: Upload): string {
-  const folder = typeof file.caption === 'string' ? file.caption : undefined
-  if (folder !== undefined && siteFolder(folder) && !file.name.includes('/')) return `${folder}/${file.name}`
+  const folder = siteFolderOf(file)
+  if (folder !== undefined) return `${folder}/${file.name}`
   return `/media/uploads/${uploadName(file.name)}`
 }
 
