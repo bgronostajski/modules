@@ -1,9 +1,9 @@
 // Runs the shell steps of watch.yml and sync.yml as GitHub would (`bash --noprofile --norc -eo pipefail`), with
 // `yarn` and `gh` replaced by recorders, against a local bare repository as `origin`. Proves the step logic
 // itself: the order of commands, the queue conditions, the single commit on `data` through data-branch.ts,
-// no commit when nothing changed, the discovery issue edited in place (created only once), and for pages.yml the
-// data checkout (empty on the first day), the artifact checks, the deploy switch (the account ID variable), the token
-// check of the deploy job and the summaries.
+// no commit when nothing changed, the discovery issue edited in place (created only once), and for release.yml the
+// data checkout (empty on the first day), the checks of the built Worker, the release switch (the repository variables),
+// the harness gate, the secrets check of the release job, the order of its wrangler calls and the summaries.
 import { execFileSync, spawnSync } from 'node:child_process'
 import {
   chmodSync,
@@ -42,16 +42,26 @@ const stepRun = (file: string, name: string): string => {
 const FAKE_YARN = `#!/usr/bin/env bash
 set -euo pipefail
 echo "$*" >> "$CALLS"
-# yarn build:run writes the catalog to dist-run/ (package.json), which pages.yml moves to dist/
-if [ "$1" = build:run ]; then
-  d=dist-run
-  rm -rf $d; mkdir -p $d; ls -A .data > $d/data-files.txt; echo '{}' > $d/modules.json
+# yarn build:worker writes the Worker to dist-worker/ (package.json): the Run files under client/run and the built config
+if [ "$1" = build:worker ]; then
+  d=dist-worker/client/run
+  rm -rf dist-worker; mkdir -p $d/schema dist-worker/server
+  echo '{}' > $d/modules.json; echo '{}' > $d/templates.json; echo '{}' > $d/picker.json; echo '# Run' > $d/llms.txt
   mkdir -p $d/.well-known/agent-skills; echo '{}' > $d/.well-known/agent-skills/index.json
-  if [ "\${FAKE_404:-1}" = 1 ]; then echo '<h1>Not found</h1>' > $d/404.html; fi
-  echo '<h1>Templates</h1>' > $d/templates.html
-  if [ "\${FAKE_ROUTES:-1}" = 1 ]; then echo '{"version":1,"include":["/"],"exclude":[]}' > $d/_routes.json; fi
   if [ "\${FAKE_CARD:-1}" = 1 ]; then mkdir -p $d/.well-known/mcp; echo '{}' > $d/.well-known/mcp/server-card.json; fi
   if [ "\${FAKE_SKILLS:-1}" = 0 ]; then rm -rf $d/.well-known/agent-skills; fi
+  echo '{"name":"open-mercato-site","workers_dev":false,"preview_urls":false,"vars":{},"kv_namespaces":[{"binding":"SESSION","id":"0"}],"r2_buckets":[{"binding":"MEDIA","bucket_name":"local"}],"d1_databases":[{"binding":"DB","database_name":"local","database_id":"0","migrations_dir":"../../lib/emdash/migrations"}]}' > dist-worker/server/wrangler.json
+  exit 0
+fi
+# yarn -s om release: the real command (lib/ is linked into the work tree)
+if [ "$1" = -s ] && [ "$2" = om ] && [ "$3" = release ]; then shift 2; exec node lib/cli.ts "$@"; fi
+# the wrangler calls are recorded; the dry run prints the sizes, a deploy its version
+if [ "$1" = wrangler ]; then
+  case "$2 $3" in
+    "deploy --dry-run") echo "Total Upload: 100.00 KiB / gzip: 30.00 KiB" ;;
+    "deploy --config") echo "Current Version ID: 0f1e2d3c-0000-4000-8000-000000000001" ;;
+    "d1 time-travel") echo '{"bookmark":"0000-test"}' ;;
+  esac
   exit 0
 fi
 [ "$1" = om ] || exit 0
@@ -362,284 +372,190 @@ describe.skipIf(!hasJq)('sync.yml steps', () => {
   })
 })
 
-describe('pages.yml steps', () => {
-  const env = () => ({ GITHUB_STEP_SUMMARY: join(tmp, 'summary.md'), RUNNER_TEMP: join(tmp, 'runner') })
-  /** The Build step, then the upload laid out from it: the catalog alone while PAGES_MERGED is off. */
-  const build = (e: Record<string, string>): number => {
-    const r = runStep(stepRun('pages.yml', 'Build'), e)
-    return r.code === 0 ? runStep(stepRun('pages.yml', 'Lay out the upload'), e).code : r.code
+describe('release.yml steps', () => {
+  const env = () => ({ GITHUB_STEP_SUMMARY: join(tmp, 'summary.md'), RUNNER_TEMP: join(tmp, 'runner'), TMPDIR: tmp })
+  const summary = () => readFileSync(join(tmp, 'summary.md'), 'utf8')
+  /** Well-formed made-up values of every repository variable the build job reads (none real). */
+  const VARS = {
+    CLOUDFLARE_ACCOUNT_ID: 'a'.repeat(32),
+    SITE_D1_DATABASE_ID: '12345678-1234-4234-8234-123456789abc',
+    SITE_D1_DATABASE_NAME: 'open-mercato-site',
+    SITE_R2_BUCKET: 'open-mercato-site-media',
+    SITE_KV_ID: 'b'.repeat(32),
+    CF_ACCESS_TEAM_DOMAIN: 'openmercato.cloudflareaccess.com',
+    CF_ACCESS_AUDIENCE: 'c'.repeat(64),
+    OM_PURGE_ZONE_ID: 'd'.repeat(32),
   }
-
-  it('builds on empty data when the data branch does not exist yet', () => {
-    const r = runStep(stepRun('pages.yml', 'Read data branch'), env())
-    expect(r.code, r.out).toBe(0)
-    expect(readFileSync(join(tmp, 'summary.md'), 'utf8')).toBe('No data branch yet: building on empty data.\n')
-    expect(build(env())).toBe(0)
-    expect(readFileSync(join(work, 'dist', 'data-files.txt'), 'utf8')).toBe('')
-    expect(runStep(stepRun('pages.yml', 'Check artifact contents'), env()).code).toBe(0)
+  /** The fake harness: writes a report (the browser checks skipped as --no-browser does) and exits FAKE_HARNESS_EXIT. */
+  const FAKE_HARNESS = `import { mkdirSync, writeFileSync } from 'node:fs'
+const out = process.argv[process.argv.indexOf('--out') + 1]
+mkdirSync(out, { recursive: true })
+const r = (phase, check, extra = {}) => ({ phase, check, passed: 1, total: 1, named: [], failed: [], seconds: 1, ...extra })
+const skip = { passed: 0, total: 0, skipped: 'no browser on this run (--no-browser)' }
+const results = [r('matrix', 'route matrix'), r('real', 'calculator', skip), r('real', 'e2e', skip),
+  r('stale', 'e2e', skip), r('templates', 'e2e', skip)]
+if (process.env.FAKE_HARNESS_FAIL) results.push(r('matrix', 'smoke', { failed: ['GET / 500'] }))
+if (process.env.FAKE_HARNESS_NO_REPORT !== '1') writeFileSync(out + '/report.json', JSON.stringify({ results }))
+console.log('fake harness ' + process.argv.slice(2).join(' '))
+process.exitCode = Number(process.env.FAKE_HARNESS_EXIT ?? '3')
+`
+  beforeEach(() => {
+    mkdirSync(join(work, 'scripts'))
+    writeFileSync(join(work, 'scripts', 'worker-harness.ts'), FAKE_HARNESS)
+    mkdirSync(join(tmp, 'runner'))
   })
 
-  it('builds on the data branch and checks the Pages limits with wrangler', () => {
-    // a data branch on origin
-    const seed = join(tmp, 'seed')
-    execFileSync('git', ['clone', '--quiet', origin, seed])
-    git(seed, 'checkout', '--quiet', '--orphan', 'data')
-    git(seed, 'rm', '-rfq', '.')
-    writeFileSync(join(seed, 'lines.json'), '{}\n')
-    git(seed, 'add', '-A')
-    git(seed, '-c', 'user.name=t', '-c', 'user.email=t@e', 'commit', '--quiet', '-m', 'data')
-    git(seed, 'push', '--quiet', 'origin', 'data')
-
-    expect(runStep(stepRun('pages.yml', 'Read data branch'), env()).code).toBe(0)
-    expect(readFileSync(join(work, '.data', 'lines.json'), 'utf8')).toBe('{}\n')
-    expect(build(env())).toBe(0)
-    expect(readFileSync(join(work, 'dist', 'data-files.txt'), 'utf8')).toContain('lines.json')
-    expect(runStep(stepRun('pages.yml', 'Check artifact contents'), env()).code).toBe(0)
-
-    writeFileSync(calls, '')
-    const limits = runStep(stepRun('pages.yml', 'Check Pages limits'), env())
-    expect(limits.code, limits.out).toBe(0)
-    expect(readFileSync(calls, 'utf8')).toBe('wrangler pages project validate dist\n')
-    expect(limits.out).toContain('dist: 7 files')
-
-    writeFileSync(calls, '')
-    const fns = runStep(stepRun('pages.yml', 'Check Pages Functions'), env())
-    expect(fns.code, fns.out).toBe(0)
-    expect(readFileSync(calls, 'utf8')).toBe(
-      `wrangler pages functions build functions --outdir ${join(tmp, 'runner')}/functions\n`,
-    )
-  })
-
-  it('production uploads the catalog alone until PAGES_MERGED=1 builds both and merges them (www site migration)', () => {
-    runStep(stepRun('pages.yml', 'Read data branch'), env())
-    writeFileSync(calls, '')
-    expect(build(env())).toBe(0)
-    expect(readFileSync(calls, 'utf8')).toBe('build:run\n')
-    expect(readFileSync(join(work, 'dist', 'templates.html'), 'utf8')).toBe('<h1>Templates</h1>\n')
-    writeFileSync(calls, '')
-    expect(build({ ...env(), PAGES_MERGED: '1' })).toBe(0)
-    expect(readFileSync(calls, 'utf8')).toBe('build\nom pages-site --merge\n')
-  })
-
-  it('a build without _routes.json stops: every request would run the templates host Function', () => {
-    runStep(stepRun('pages.yml', 'Read data branch'), env())
-    build({ ...env(), FAKE_ROUTES: '0' })
-    const r = runStep(stepRun('pages.yml', 'Check artifact contents'), env())
-    expect(r.code).not.toBe(0)
-    expect(r.out).toContain('dist/_routes.json is missing')
-  })
-
-  it('under a base path the site files are looked for in dist/<base>/ (move of 13 Nov)', () => {
-    runStep(stepRun('pages.yml', 'Read data branch'), env())
-    build(env())
-    // the flat fake build does not have the nested layout BASE_PATH asks for
-    const flat = runStep(stepRun('pages.yml', 'Check artifact contents'), { ...env(), BASE_PATH: '/run/' })
-    expect(flat.code).not.toBe(0)
-    expect(flat.out).toContain('dist/run/.well-known/agent-skills/index.json is missing')
-    // nested: the site under dist/run, the Pages files at the root
-    mkdirSync(join(work, 'dist', 'run'))
-    for (const f of ['.well-known', 'modules.json', 'templates.html'])
-      execFileSync('mv', [join(work, 'dist', f), join(work, 'dist', 'run', f)])
-    writeFileSync(calls, '')
-    const nested = runStep(stepRun('pages.yml', 'Check artifact contents'), { ...env(), BASE_PATH: '/run' })
-    expect(nested.code, nested.out).toBe(0)
-    expect(readFileSync(calls, 'utf8')).toBe('om pages-site --check dist\n')
-  })
-
-  it('a build without 404.html stops: Cloudflare Pages would answer every missing path with the home page', () => {
-    runStep(stepRun('pages.yml', 'Read data branch'), env())
-    build({ ...env(), FAKE_404: '0' })
-    const r = runStep(stepRun('pages.yml', 'Check artifact contents'), env())
-    expect(r.code).not.toBe(0)
-    expect(r.out).toContain('dist/404.html is missing')
-  })
-
-  it('without the account ID variable the run ends green with a warning and a summary that say it was not deployed', () => {
-    const vars = {
-      ...env(),
-      SITE_URL: 'https://modules.openmercato.com',
-      BASE_PATH: '/',
-      CF_PAGES_PROJECT: 'open-mercato-modules',
-    }
+  it('without release settings the build, its checks and the harness run, and the run ends green saying so', () => {
     const out = join(tmp, 'output.txt')
     writeFileSync(out, '')
-    const settings = runStep(stepRun('pages.yml', 'Check deploy settings'), {
-      ...vars,
-      HAS_ACCOUNT_ID: 'false',
+    const s = runStep(stepRun('release.yml', 'Check release settings'), {
+      ...env(),
       ON_MAIN: 'true',
       GITHUB_OUTPUT: out,
     })
-    expect(settings.code, settings.out).toBe(0)
-    expect(readFileSync(out, 'utf8')).toBe('deploy=false\n')
-    const r = runStep(stepRun('pages.yml', 'Not deployed'), { ...vars, ON_MAIN: 'true' })
-    expect(r.code, r.out).toBe(0)
-    expect(r.out).toContain('::warning title=pages not deployed::No repository variable CLOUDFLARE_ACCOUNT_ID')
-    const summary = readFileSync(join(tmp, 'summary.md'), 'utf8')
-    expect(summary).toContain('**Not deployed.**')
-    expect(summary).toContain('CLOUDFLARE_API_TOKEN')
-    expect(summary).toContain('Settings > Environments > cloudflare')
-    expect(summary).toContain('`open-mercato-modules`')
-    expect(summary).toContain('modules.openmercato.com')
+    expect(s.code, s.out).toBe(0)
+    expect(readFileSync(out, 'utf8')).toMatch(/^commit=[0-9a-f]{40}\nrelease=false\n$/)
+    expect(summary()).toContain('**Not released.** No release settings are set')
+    expect(summary()).toContain('`SITE_D1_DATABASE_ID` (repository variable')
 
-    writeFileSync(out, '')
-    runStep(stepRun('pages.yml', 'Check deploy settings'), {
-      ...vars,
-      HAS_ACCOUNT_ID: 'true',
-      ON_MAIN: 'true',
-      GITHUB_OUTPUT: out,
-    })
-    expect(readFileSync(out, 'utf8')).toBe('deploy=true\n')
-  })
+    expect(runStep(stepRun('release.yml', 'Read data branch'), { ...env(), GITHUB_OUTPUT: out }).code).toBe(0)
+    expect(readFileSync(out, 'utf8')).toContain('commit=none\n')
+    expect(runStep(stepRun('release.yml', 'Build the Worker'), env()).code).toBe(0)
+    writeFileSync(calls, '')
+    const check = runStep(stepRun('release.yml', 'Check the Worker'), env())
+    expect(check.code, check.out).toBe(0)
+    expect(readFileSync(calls, 'utf8')).toContain(
+      `wrangler deploy --dry-run --config dist-worker/server/wrangler.json --outdir ${join(tmp, 'runner')}/bundle\n`,
+    )
+    expect(check.out).toContain('release limits: 30 KiB compressed, 6 asset files')
+    expect(existsSync(join(tmp, 'runner', 'release-build', 'client', 'run', '.well-known', 'agent-skills'))).toBe(true)
 
-  it('a run on another ref than main builds and checks, deploys nothing and says so (Strapi CMS spec, Step 4.1)', () => {
-    const out = join(tmp, 'output.txt')
-    writeFileSync(out, '')
-    runStep(stepRun('pages.yml', 'Check deploy settings'), {
-      ...env(),
-      HAS_ACCOUNT_ID: 'true',
-      ON_MAIN: 'false',
-      GITHUB_OUTPUT: out,
-    })
-    expect(readFileSync(out, 'utf8')).toBe('deploy=false\n')
-    const r = runStep(stepRun('pages.yml', 'Not deployed'), {
-      ...env(),
-      ON_MAIN: 'false',
-      GITHUB_REF: 'refs/heads/test/www-content-snapshot',
-    })
-    expect(r.code, r.out).toBe(0)
-    expect(r.out).toContain('::notice title=pages not deployed::A run on refs/heads/test/www-content-snapshot')
-    expect(readFileSync(join(tmp, 'summary.md'), 'utf8')).toContain(
-      '**Not deployed.** A run on `refs/heads/test/www-content-snapshot` builds and checks the site',
+    const h = runStep(stepRun('release.yml', 'Run the harness'), env())
+    expect(h.code, h.out).toBe(0)
+    expect(h.out).toContain('fake harness --no-browser --data .data --out out/worker-harness')
+    expect(summary()).toContain(
+      "Harness: 1 checks ran and passed; 4 browser checks not run here are the owner's (RUNBOOK).",
     )
   })
 
-  it('the deploy job fails red when the variable is set but the token is missing, and sums up a deploy', () => {
-    const vars = {
+  it('all settings on main release; another ref builds and checks only; a partial set fails red', () => {
+    const out = join(tmp, 'output.txt')
+    writeFileSync(out, '')
+    expect(
+      runStep(stepRun('release.yml', 'Check release settings'), {
+        ...env(),
+        ...VARS,
+        ON_MAIN: 'true',
+        GITHUB_OUTPUT: out,
+      }).code,
+    ).toBe(0)
+    expect(readFileSync(out, 'utf8')).toContain('release=true\n')
+    writeFileSync(out, '')
+    runStep(stepRun('release.yml', 'Check release settings'), {
       ...env(),
-      SITE_URL: 'https://modules.openmercato.com',
-      BASE_PATH: '/',
-      CF_PAGES_PROJECT: 'open-mercato-modules',
-    }
-    const half = runStep(stepRun('pages.yml', 'Check token'), { ...vars, HAS_TOKEN: 'false' })
+      ...VARS,
+      ON_MAIN: 'false',
+      GITHUB_OUTPUT: out,
+    })
+    expect(readFileSync(out, 'utf8')).toContain('release=false\n')
+    expect(summary()).toContain('Only a run on main releases')
+    const half = runStep(stepRun('release.yml', 'Check release settings'), {
+      ...env(),
+      CLOUDFLARE_ACCOUNT_ID: VARS.CLOUDFLARE_ACCOUNT_ID,
+      CF_ACCESS_AUDIENCE: 'placeholder-aud',
+      ON_MAIN: 'true',
+      GITHUB_OUTPUT: out,
+    })
     expect(half.code).not.toBe(0)
-    expect(half.out).toContain('::error title=pages not deployed::CLOUDFLARE_ACCOUNT_ID is set')
-    expect(runStep(stepRun('pages.yml', 'Check token'), { ...vars, HAS_TOKEN: 'true' }).code).toBe(0)
-
-    rmSync(join(tmp, 'summary.md'), { force: true })
-    const out = join(tmp, 'output.txt')
-    writeFileSync(out, '')
-    const ok = runStep(stepRun('pages.yml', 'Summary'), {
-      ...vars,
-      DEPLOYMENT_URL: 'https://abc123.open-mercato-modules.pages.dev',
-      GITHUB_OUTPUT: out,
-    })
-    expect(ok.code, ok.out).toBe(0)
-    expect(ok.out).not.toContain('::warning')
-    expect(readFileSync(join(tmp, 'summary.md'), 'utf8')).toBe(
-      'Site deployed to Cloudflare Pages project `open-mercato-modules`: https://modules.openmercato.com/\n\n' +
-        'This deployment: https://abc123.open-mercato-modules.pages.dev\n',
+    expect(summary()).toContain(
+      '`CF_ACCESS_AUDIENCE` (repository variable, the AUD tag of that Access application (64 hex digits)): not of the expected shape',
     )
-    expect(readFileSync(out, 'utf8')).toBe('url=https://abc123.open-mercato-modules.pages.dev\n')
-
-    // under a base path the deployment address serves the site at <base>/ (move of 13 Nov)
-    rmSync(join(tmp, 'summary.md'), { force: true })
-    writeFileSync(out, '')
-    const nested = runStep(stepRun('pages.yml', 'Summary'), {
-      ...vars,
-      SITE_URL: 'https://www.openmercato.com',
-      BASE_PATH: '/run',
-      DEPLOYMENT_URL: 'https://abc123.open-mercato-modules.pages.dev',
-      GITHUB_OUTPUT: out,
-    })
-    expect(nested.code, nested.out).toBe(0)
-    expect(readFileSync(join(tmp, 'summary.md'), 'utf8')).toBe(
-      'Site deployed to Cloudflare Pages project `open-mercato-modules`: https://www.openmercato.com/run/\n\n' +
-        'This deployment: https://abc123.open-mercato-modules.pages.dev/run/\n',
-    )
-    expect(readFileSync(out, 'utf8')).toBe('url=https://abc123.open-mercato-modules.pages.dev/run/\n')
-
-    // with a home path both links name the home page, /run/modules (14 Nov)
-    rmSync(join(tmp, 'summary.md'), { force: true })
-    writeFileSync(out, '')
-    const home = runStep(stepRun('pages.yml', 'Summary'), {
-      ...vars,
-      SITE_URL: 'https://www.openmercato.com',
-      BASE_PATH: '/run',
-      HOME_PATH: '/modules',
-      DEPLOYMENT_URL: 'https://abc123.open-mercato-modules.pages.dev/',
-      GITHUB_OUTPUT: out,
-    })
-    expect(home.code, home.out).toBe(0)
-    expect(readFileSync(join(tmp, 'summary.md'), 'utf8')).toBe(
-      'Site deployed to Cloudflare Pages project `open-mercato-modules`: https://www.openmercato.com/run/modules\n\n' +
-        'This deployment: https://abc123.open-mercato-modules.pages.dev/run/modules\n',
-    )
-    expect(readFileSync(out, 'utf8')).toBe('url=https://abc123.open-mercato-modules.pages.dev/run/modules\n')
-
-    // no address from wrangler: the summary says so and the environment gets no link
-    writeFileSync(out, '')
-    runStep(stepRun('pages.yml', 'Summary'), { ...vars, BASE_PATH: '/run', DEPLOYMENT_URL: '', GITHUB_OUTPUT: out })
-    expect(readFileSync(out, 'utf8')).toBe('url=\n')
+    expect(half.out).not.toContain('placeholder-aud')
   })
 
-  it('the preview job names the branch alias address of the preview and its own deployment (15 Nov)', () => {
-    const out = join(tmp, 'output.txt')
-    const vars = { ...env(), CF_PAGES_PROJECT: 'open-mercato-modules', GITHUB_OUTPUT: out }
-    writeFileSync(out, '')
-    const r = runStep(stepRun('pages.yml', 'Preview summary'), {
-      ...vars,
-      PREVIEW_BRANCH: 'run-preview',
-      DEPLOYMENT_URL: 'https://abc123.open-mercato-modules.pages.dev/',
+  it('the harness gate stops on a failed check, a check not run that is not a browser one, or no report', () => {
+    const fail = runStep(stepRun('release.yml', 'Run the harness'), {
+      ...env(),
+      FAKE_HARNESS_FAIL: '1',
+      FAKE_HARNESS_EXIT: '1',
     })
-    expect(r.code, r.out).toBe(0)
-    expect(readFileSync(out, 'utf8')).toBe('url=https://run-preview.open-mercato-modules.pages.dev/run/modules\n')
-    expect(readFileSync(join(tmp, 'summary.md'), 'utf8')).toBe(
-      'Preview of the /run layout deployed to branch `run-preview` of Cloudflare Pages project `open-mercato-modules`: ' +
-        'https://run-preview.open-mercato-modules.pages.dev/run/modules\n\n' +
-        'This deployment: https://abc123.open-mercato-modules.pages.dev/run/modules\n\n' +
-        'Check it, or the proxy in front of it, with docs/proxy/check.sh <base URL>.\n',
-    )
-    // the alias rule of Cloudflare Pages: lowercase, anything but a-z, 0-9 and - becomes -
-    rmSync(join(tmp, 'summary.md'), { force: true })
-    writeFileSync(out, '')
-    runStep(stepRun('pages.yml', 'Preview summary'), { ...vars, PREVIEW_BRANCH: 'Run_Preview/2', DEPLOYMENT_URL: '' })
-    expect(readFileSync(out, 'utf8')).toBe('url=https://run-preview-2.open-mercato-modules.pages.dev/run/modules\n')
-    expect(readFileSync(join(tmp, 'summary.md'), 'utf8')).toContain('This deployment: see the wrangler output\n')
+    expect(fail.code).not.toBe(0)
+    expect(fail.out).toContain('FAIL matrix / smoke: 1 failed, 1 of 1 passed')
+    const none = runStep(stepRun('release.yml', 'Run the harness'), {
+      ...env(),
+      FAKE_HARNESS_NO_REPORT: '1',
+      FAKE_HARNESS_EXIT: '2',
+    })
+    rmSync(join(work, 'out'), { recursive: true, force: true })
+    const none2 = runStep(stepRun('release.yml', 'Run the harness'), {
+      ...env(),
+      FAKE_HARNESS_NO_REPORT: '1',
+      FAKE_HARNESS_EXIT: '2',
+    })
+    expect(none.code).not.toBe(0)
+    expect(none2.code).not.toBe(0)
+    expect(none2.out).toContain('The harness wrote no report (exit 2)')
   })
 
-  it('the deploy job finds .well-known in the downloaded site and stops without it', () => {
-    runStep(stepRun('pages.yml', 'Read data branch'), env())
-    build(env())
-    expect(runStep(stepRun('pages.yml', 'Check downloaded site'), env()).code).toBe(0)
-    rmSync(join(work, 'dist', '.well-known'), { recursive: true, force: true })
-    const r = runStep(stepRun('pages.yml', 'Check downloaded site'), env())
-    expect(r.code).not.toBe(0)
-    expect(r.out).toContain('dist/.well-known/agent-skills/index.json is missing')
+  it('a build without the files released clients read stops before the upload; the card only with MCP_URL', () => {
+    runStep(stepRun('release.yml', 'Build the Worker'), { ...env(), FAKE_SKILLS: '0' })
+    const bare = runStep(stepRun('release.yml', 'Check the Worker'), env())
+    expect(bare.code).not.toBe(0)
+    expect(bare.out).toContain('dist-worker/client/run/.well-known/agent-skills/index.json is missing')
+    runStep(stepRun('release.yml', 'Build the Worker'), { ...env(), FAKE_CARD: '0' })
+    expect(runStep(stepRun('release.yml', 'Check the Worker'), env()).code).toBe(0)
+    const card = runStep(stepRun('release.yml', 'Check the Worker'), { ...env(), MCP_URL: 'https://x.workers.dev/mcp' })
+    expect(card.code).not.toBe(0)
+    expect(card.out).toContain('server-card.json is missing')
   })
 
   it('stops instead of building on empty data when the data branch cannot be read', () => {
     git(work, 'remote', 'set-url', 'origin', join(tmp, 'gone.git'))
-    const r = runStep(stepRun('pages.yml', 'Read data branch'), env())
+    const r = runStep(stepRun('release.yml', 'Read data branch'), { ...env(), GITHUB_OUTPUT: join(tmp, 'o') })
     expect(r.code).not.toBe(0)
-    expect(r.out).toContain('Cannot read the data branch; not deploying.')
+    expect(r.out).toContain('Cannot read the data branch; not releasing.')
     expect(existsSync(join(work, '.data'))).toBe(false)
   })
 
-  it('a build without .well-known stops before upload; the server card is required only with MCP_URL', () => {
-    runStep(stepRun('pages.yml', 'Read data branch'), env())
-    build({ ...env(), FAKE_SKILLS: '0' })
-    const bare = runStep(stepRun('pages.yml', 'Check artifact contents'), env())
-    expect(bare.code).not.toBe(0)
-    expect(bare.out).toContain('dist/.well-known/agent-skills/index.json is missing')
+  it('the release job: secrets required, the production config, the recovery point, migrations, then the version', () => {
+    runStep(stepRun('release.yml', 'Build the Worker'), env())
+    const missing = runStep(stepRun('release.yml', 'Check secrets'), { ...env(), ...VARS, ON_MAIN: 'true' })
+    expect(missing.code).not.toBe(0)
+    expect(missing.out).toContain('`CLOUDFLARE_API_TOKEN` (secret of environment www')
+    const secrets = { CLOUDFLARE_API_TOKEN: 'token-'.repeat(6), OM_PURGE_TOKEN: 'purge-'.repeat(6) }
+    expect(
+      runStep(stepRun('release.yml', 'Check secrets'), { ...env(), ...VARS, ...secrets, ON_MAIN: 'true' }).code,
+    ).toBe(0)
 
-    build({ ...env(), FAKE_CARD: '0' })
-    expect(runStep(stepRun('pages.yml', 'Check artifact contents'), env()).code).toBe(0)
-    const r = runStep(stepRun('pages.yml', 'Check artifact contents'), {
+    const w = runStep(stepRun('release.yml', 'Write the production config'), { ...env(), ...VARS })
+    expect(w.code, w.out).toBe(0)
+    const config = JSON.parse(readFileSync(join(work, 'dist-worker', 'server', 'wrangler.json'), 'utf8'))
+    expect(config.d1_databases[0].database_id).toBe(VARS.SITE_D1_DATABASE_ID)
+    expect(config.vars.CF_ACCESS_AUDIENCE).toBe(VARS.CF_ACCESS_AUDIENCE)
+
+    writeFileSync(calls, '')
+    expect(
+      runStep(stepRun('release.yml', 'Record the D1 recovery point'), { ...env(), ...VARS, ...secrets }).code,
+    ).toBe(0)
+    expect(runStep(stepRun('release.yml', 'Apply D1 migrations'), { ...env(), ...VARS, ...secrets }).code).toBe(0)
+    const d = runStep(stepRun('release.yml', 'Deploy'), {
       ...env(),
-      MCP_URL: 'https://x.workers.dev/mcp',
+      ...VARS,
+      ...secrets,
+      COMMIT: 'f'.repeat(40),
+      DATA: 'e'.repeat(40),
     })
-    expect(r.code).not.toBe(0)
-    expect(r.out).toContain('dist/.well-known/mcp/server-card.json is missing')
+    expect(d.code, d.out).toBe(0)
+    expect(callLog().filter((l) => l.startsWith('wrangler'))).toEqual([
+      'wrangler d1 time-travel info DB --config dist-worker/server/wrangler.json --json',
+      'wrangler d1 migrations apply DB --remote --config dist-worker/server/wrangler.json',
+      `wrangler deploy --config dist-worker/server/wrangler.json --secrets-file ${join(tmp, 'runner')}/worker-secrets.json --message commit ffffffffffff data eeeeeeeeeeee`,
+    ])
+    // the secrets file is gone after the step, and the summary names the version
+    expect(existsSync(join(tmp, 'runner', 'worker-secrets.json'))).toBe(false)
+    expect(summary()).toContain('Worker released: version 0f1e2d3c-0000-4000-8000-000000000001 of commit')
+    expect(summary()).toContain('D1 recovery point before this release:')
+    expect(d.out).not.toContain(secrets.OM_PURGE_TOKEN)
   })
 })
 
@@ -743,129 +659,5 @@ describe('collect.yml steps', () => {
     expect(r.code).not.toBe(0)
     expect(r.out).toContain('No data branch in the checkout (refs/remotes/origin/data)')
     expect(existsSync(join(work, '.data'))).toBe(false)
-  })
-})
-
-// The steps of the main site's content in pages.yml (Strapi CMS spec 2026-11-27-www-strapi-cms.md, Steps 4.1 and
-// 4.2), against the local bare origin: a snapshot commit by hand is accepted on main only from www-content and off
-// main also as the tip of a branch, never as a commit only a pull request (a fork) holds; the snapshot job writes one
-// commit and none when only the pull time changed; the issue job creates, edits or closes the one issue.
-describe('pages.yml steps of the main site content', () => {
-  const runner = () => {
-    const d = join(tmp, 'runner')
-    mkdirSync(d, { recursive: true })
-    return d
-  }
-  /** A commit of a tree with one file, on a ref of origin; returns its SHA. */
-  function commitOn(ref: string, file: string, text: string): string {
-    const d = join(tmp, `c-${Math.random().toString(36).slice(2)}`)
-    execFileSync('git', ['init', '--quiet', d])
-    writeFileSync(join(d, file), text)
-    git(d, 'add', '-A')
-    git(d, '-c', 'user.name=t', '-c', 'user.email=t@e', 'commit', '--quiet', '-m', file)
-    git(d, 'push', '--quiet', origin, `HEAD:${ref}`)
-    return git(d, 'rev-parse', 'HEAD')
-  }
-  const use = (commit: string, onMain: boolean) =>
-    runStep(stepRun('pages.yml', 'Use www snapshot'), {
-      BY_HAND: 'true',
-      COMMIT: commit,
-      ON_MAIN: String(onMain),
-      RUNNER_TEMP: runner(),
-      GITHUB_STEP_SUMMARY: join(tmp, 'summary.md'),
-    })
-
-  it('Use www snapshot: on main a commit of www-content, a short SHA too; never a commit of a pull request', () => {
-    // GitHub serves an unadvertised commit (of a fork, by its pull request) by its SHA too
-    git(origin, 'config', 'uploadpack.allowAnySHA1InWant', 'true')
-    mkdirSync(join(work, '.data'))
-    const good = commitOn('refs/heads/www-content', 'manifest.json', '{}\n')
-    const fork = commitOn('refs/pull/1/head', 'manifest.json', '{"fork":true}\n')
-    const r = use(good.slice(0, 12), true)
-    expect(r.code, r.out).toBe(0)
-    expect(callLog()).toEqual([`om www-content apply --from ${join(tmp, 'runner', 'www-snapshot-by-hand')}`])
-    const f = use(fork, true)
-    expect(f.code).not.toBe(0)
-    expect(f.out).toContain(`::error title=www content::${fork} is not a commit of the www-content branch.`)
-  })
-
-  it('Use www snapshot: off main the tip of a branch is accepted too, a pull request commit still not', () => {
-    git(origin, 'config', 'uploadpack.allowAnySHA1InWant', 'true')
-    mkdirSync(join(work, '.data'))
-    const tip = commitOn('refs/heads/test/www-content-snapshot', 'manifest.json', '{}\n')
-    const fork = commitOn('refs/pull/2/head', 'manifest.json', '{"fork":true}\n')
-    expect(use(tip, false).code).toBe(0)
-    expect(use(tip, true).code, 'on main the tip of another branch is not enough').not.toBe(0)
-    expect(use(fork, false).code).not.toBe(0)
-  })
-
-  it.skipIf(!hasJq)('Write www snapshot: one commit, none when only the pull time changed, then one more', () => {
-    const repo = 'open-mercato/modules'
-    const env = {
-      GH_TOKEN: 'test-token',
-      NEWEST: '2026-11-28T10:00:00.000Z',
-      GITHUB_REPOSITORY: repo,
-      GITHUB_STEP_SUMMARY: join(tmp, 'summary.md'),
-      // github.com of the step is the local origin here
-      GIT_CONFIG_COUNT: '1',
-      GIT_CONFIG_KEY_0: `url.${origin}.insteadOf`,
-      GIT_CONFIG_VALUE_0: `https://github.com/${repo}.git`,
-    }
-    const tree = (pulledAt: string, page: string) => {
-      rmSync(join(work, 'snapshot'), { recursive: true, force: true })
-      rmSync(join(work, 'branch'), { recursive: true, force: true })
-      mkdirSync(join(work, 'snapshot', 'content', 'pages'), { recursive: true })
-      writeFileSync(join(work, 'snapshot', 'content', 'pages', 'home.yaml'), page)
-      writeFileSync(join(work, 'snapshot', 'manifest.json'), JSON.stringify({ version: 1, pulledAt, media: [] }))
-    }
-    const log = () => git(origin, 'log', 'www-content', '--format=%s').split('\n')
-    tree('2026-11-28T10:00:00Z', 'title: Home\n')
-    const first = runStep(stepRun('pages.yml', 'Write www snapshot'), env)
-    expect(first.code, first.out).toBe(0)
-    expect(log()).toEqual(['www-content: 2026-11-28T10:00:00.000Z'])
-    expect(git(origin, 'show', 'www-content:content/pages/home.yaml')).toBe('title: Home')
-    tree('2026-11-28T11:00:00Z', 'title: Home\n')
-    const same = runStep(stepRun('pages.yml', 'Write www snapshot'), env)
-    expect(same.code, same.out).toBe(0)
-    expect(log()).toHaveLength(1)
-    expect(readFileSync(join(tmp, 'summary.md'), 'utf8')).toContain('www-content unchanged: nothing written.')
-    tree('2026-11-28T12:00:00Z', 'title: Home, edited\n')
-    const changed = runStep(stepRun('pages.yml', 'Write www snapshot'), { ...env, NEWEST: '2026-11-28T12:00:00.000Z' })
-    expect(changed.code, changed.out).toBe(0)
-    expect(log()).toEqual(['www-content: 2026-11-28T12:00:00.000Z', 'www-content: 2026-11-28T10:00:00.000Z'])
-  })
-
-  it('Write the issue: creates it, edits the open one, closes it after a good build, and a later publish failure', () => {
-    mkdirSync(join(work, 'issue'))
-    writeFileSync(join(work, 'issue', 'issue.md'), 'problems\n')
-    writeFileSync(join(work, 'issue', 'issue-failed.md'), 'failed later\n')
-    const env = {
-      TITLE: 'Main site content from Strapi is not live',
-      RUN_URL: 'https://github.com/o/r/actions/runs/1',
-      GITHUB_STEP_SUMMARY: join(tmp, 'summary.md'),
-      INPUT: 'publish',
-    }
-    const step = (vars: Record<string, string>) => {
-      writeFileSync(calls, '')
-      const r = runStep(stepRun('pages.yml', 'Write the issue'), { ...env, ...vars })
-      expect(r.code, r.out).toBe(0)
-      return callLog().filter((l) => !l.startsWith('gh issue list'))
-    }
-    expect(step({ ACTION: 'update', BUILD: 'failure', DEPLOY: 'skipped' })).toEqual([
-      'gh issue create --title Main site content from Strapi is not live --body-file issue/issue.md',
-    ])
-    expect(step({ ACTION: 'update', BUILD: 'success', DEPLOY: 'success', FAKE_ISSUE: '7' })).toEqual([
-      'gh issue edit 7 --body-file issue/issue.md',
-    ])
-    expect(step({ ACTION: 'close', BUILD: 'success', DEPLOY: 'skipped', FAKE_ISSUE: '7' })).toEqual([
-      'gh issue close 7 --comment Closed by https://github.com/o/r/actions/runs/1: it read Strapi without a problem and the build went through.',
-    ])
-    expect(step({ ACTION: 'close', BUILD: 'success', DEPLOY: 'success' })).toEqual([])
-    expect(step({ ACTION: 'close', BUILD: 'failure', DEPLOY: 'skipped', FAKE_ISSUE: '7' })).toEqual([
-      'gh issue edit 7 --body-file issue/issue-failed.md',
-    ])
-    // a build not started by a publish that fails after a good pull is not the issue's business
-    expect(step({ ACTION: 'close', BUILD: 'failure', DEPLOY: 'skipped', INPUT: '' })).toEqual([])
-    expect(step({ ACTION: 'close', BUILD: 'cancelled', DEPLOY: 'skipped', FAKE_ISSUE: '7' })).toEqual([])
   })
 })

@@ -15,7 +15,7 @@ on:
       - "modules/**"
       - "policy/**"
       # a review or a revocation of OM Quality (finding of 25 Oct): `health --changed` re-validates every review, and
-      # pages.yml publishes after watch, so a revoked seal leaves the site on the next publish
+      # release.yml releases after watch, so a revoked seal leaves the site on the next publish
       - "quality/**"
   workflow_dispatch:
 

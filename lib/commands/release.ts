@@ -58,7 +58,9 @@ function settings(args: string[], env: Env): number {
     lines.push(...settingsLines(r, of))
     lines.push('', 'See docs/RUNBOOK.md, Main site on the Worker, Setup.')
   } else if (r.state === 'none') {
-    lines.push('**Not released.** No release settings are set: the Worker was built and checked, nothing was uploaded.')
+    lines.push(
+      '**Not released.** No release settings are set: this run builds and checks the Worker and uploads nothing.',
+    )
     lines.push('The settings the infrastructure owner enters (docs/RUNBOOK.md, Main site on the Worker, Setup):')
     lines.push(...settingsLines(r, of))
   } else if (!onMain) {
@@ -163,10 +165,12 @@ function usage(problem: string): number {
 export default function release(ctx: CommandContext): number {
   const [sub, ...args] = ctx.args
   const env = process.env as Env
+  // paths are the caller's, relative to where yarn runs (the checkout in release.yml), not to this file
+  const root = process.cwd()
   if (sub === 'settings') return settings(args, env)
-  if (sub === 'write') return write(args, env, ctx.root)
-  if (sub === 'secrets') return secrets(args, env, ctx.root)
-  if (sub === 'gate') return gate(args, env, ctx.root)
-  if (sub === 'limits') return limits(args, ctx.root)
+  if (sub === 'write') return write(args, env, root)
+  if (sub === 'secrets') return secrets(args, env, root)
+  if (sub === 'gate') return gate(args, env, root)
+  if (sub === 'limits') return limits(args, root)
   return usage(sub ? `unknown subcommand ${sub}` : 'no subcommand')
 }
