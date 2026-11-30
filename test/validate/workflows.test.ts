@@ -322,6 +322,7 @@ describe('the WP10 workflows (spec 5.1 table, 5.2 steps)', () => {
     expect(build.if).toContain("github.event.workflow_run.conclusion == 'success'")
     expect(build.outputs).toEqual({
       release: '${{ steps.settings.outputs.release }}',
+      settings: '${{ steps.settings.outputs.digest }}',
       commit: '${{ steps.checkout.outputs.commit }}',
       data: '${{ steps.data.outputs.commit }}',
     })
@@ -379,7 +380,8 @@ describe('the WP10 workflows (spec 5.1 table, 5.2 steps)', () => {
       path: '${{ runner.temp }}/release-build',
       'include-hidden-files': true,
       'if-no-files-found': 'error',
-      'retention-days': 1,
+      // the approval of environment www may come the next day
+      'retention-days': 7,
     })
   })
 
@@ -406,7 +408,11 @@ describe('the WP10 workflows (spec 5.1 table, 5.2 steps)', () => {
       ref: '${{ needs.build.outputs.commit }}',
       'persist-credentials': false,
     })
-    expect(r.find((x) => x.name === 'Check secrets')?.run).toBe('yarn om release settings --secrets --require')
+    expect(r.find((x) => x.name === 'Check secrets')?.run).toBe(
+      'yarn om release settings --secrets --require --digest "$BUILD_SETTINGS"',
+    )
+    // the release job reads the variables the build job decided with (an environment variable would override them)
+    expect(r.find((x) => x.name === 'Check secrets')?.env?.BUILD_SETTINGS).toBe('${{ needs.build.outputs.settings }}')
     expect(r.find((x) => x.name === 'Download the Worker')?.with).toEqual({ name: 'worker', path: 'dist-worker' })
     // never a second build in the release job
     const run = r.map((x) => x.run ?? '').join('\n')

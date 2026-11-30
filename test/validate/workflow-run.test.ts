@@ -408,13 +408,15 @@ process.exitCode = Number(process.env.FAKE_HARNESS_EXIT ?? '3')
   it('without release settings the build, its checks and the harness run, and the run ends green saying so', () => {
     const out = join(tmp, 'output.txt')
     writeFileSync(out, '')
+    // CLOUDFLARE_ACCOUNT_ID exists already (mcp-deploy.yml): alone it is no release setup
     const s = runStep(stepRun('release.yml', 'Check release settings'), {
       ...env(),
+      CLOUDFLARE_ACCOUNT_ID: VARS.CLOUDFLARE_ACCOUNT_ID,
       ON_MAIN: 'true',
       GITHUB_OUTPUT: out,
     })
     expect(s.code, s.out).toBe(0)
-    expect(readFileSync(out, 'utf8')).toMatch(/^commit=[0-9a-f]{40}\nrelease=false\n$/)
+    expect(readFileSync(out, 'utf8')).toMatch(/^commit=[0-9a-f]{40}\nrelease=false\ndigest=[0-9a-f]{64}\n$/)
     expect(summary()).toContain('**Not released.** No release settings are set')
     expect(summary()).toContain('`SITE_D1_DATABASE_ID` (repository variable')
 
@@ -519,13 +521,29 @@ process.exitCode = Number(process.env.FAKE_HARNESS_EXIT ?? '3')
 
   it('the release job: secrets required, the production config, the recovery point, migrations, then the version', () => {
     runStep(stepRun('release.yml', 'Build the Worker'), env())
-    const missing = runStep(stepRun('release.yml', 'Check secrets'), { ...env(), ...VARS, ON_MAIN: 'true' })
+    const out = join(tmp, 'build-output.txt')
+    runStep(stepRun('release.yml', 'Check release settings'), {
+      ...env(),
+      ...VARS,
+      ON_MAIN: 'true',
+      GITHUB_OUTPUT: out,
+    })
+    const BUILD_SETTINGS = /digest=([0-9a-f]{64})/.exec(readFileSync(out, 'utf8'))![1]!
+    const missing = runStep(stepRun('release.yml', 'Check secrets'), {
+      ...env(),
+      ...VARS,
+      ON_MAIN: 'true',
+      BUILD_SETTINGS,
+    })
     expect(missing.code).not.toBe(0)
     expect(missing.out).toContain('`CLOUDFLARE_API_TOKEN` (secret of environment www')
     const secrets = { CLOUDFLARE_API_TOKEN: 'token-'.repeat(6), OM_PURGE_TOKEN: 'purge-'.repeat(6) }
-    expect(
-      runStep(stepRun('release.yml', 'Check secrets'), { ...env(), ...VARS, ...secrets, ON_MAIN: 'true' }).code,
-    ).toBe(0)
+    const good = { ...env(), ...VARS, ...secrets, ON_MAIN: 'true', BUILD_SETTINGS }
+    expect(runStep(stepRun('release.yml', 'Check secrets'), good).code).toBe(0)
+    // a variable of environment www that differs from the repository one stops the release
+    const other = runStep(stepRun('release.yml', 'Check secrets'), { ...good, SITE_R2_BUCKET: 'another-bucket' })
+    expect(other.code).not.toBe(0)
+    expect(other.out).toContain("the variables differ from the build job's")
 
     const w = runStep(stepRun('release.yml', 'Write the production config'), { ...env(), ...VARS })
     expect(w.code, w.out).toBe(0)

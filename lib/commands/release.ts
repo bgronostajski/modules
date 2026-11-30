@@ -1,12 +1,13 @@
 // `yarn om release <settings|write|secrets|gate|limits>`: the steps of release.yml that decide or prepare the Worker
 // release (spec 2026-11-29-unified-astro-emdash.md, Implementation Plan 4.1; WP12). Nothing here talks to Cloudflare:
 // wrangler does, in the workflow, with the token of environment `www`.
-//   settings [--secrets] [--require]
+//   settings [--secrets] [--require] [--digest <hex>]
 //                          Whether this run releases. Reads the repository variables (and with --secrets the
 //                          environment secrets) of lib/release/settings.ts and ON_MAIN. Prints `release=true` or
 //                          `release=false` (appended to $GITHUB_OUTPUT when set) and the reasons. Exit 0 when nothing
 //                          is set or all is set, 1 when the set is partial or malformed (a half setup never deploys);
-//                          with --require (the release job) 1 unless this run releases.
+//                          with --require (the release job) 1 unless this run releases. Also writes `digest=`, the
+//                          sha256 of the variables' values; with --digest (the build job's) 1 when they differ.
 //   write --config <file>  Rewrites the built config (dist-worker/server/wrangler.json) in place with the production
 //                          D1, R2 and KV ids and the Access and purge variables. Exit 1 when it cannot.
 //   secrets --to <file>    Writes the Worker secrets (OM_PURGE_TOKEN) as JSON, mode 600, for --secrets-file.
@@ -15,6 +16,7 @@
 //   limits --dist <dir> --wrangler-log <file>
 //                          The bundle and the assets within the account's limits. Exit 0 within, 1 over.
 import { appendFileSync, chmodSync, existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
+import { createHash } from 'node:crypto'
 import { join, relative, resolve } from 'node:path'
 import type { CommandContext } from '../cli.ts'
 import { EXIT_ENV, EXIT_OK, EXIT_VALIDATION } from '../cli.ts'
@@ -50,9 +52,23 @@ function settings(args: string[], env: Env): number {
   const r = checkSettings(env, of)
   const onMain = env.ON_MAIN === 'true'
   const release = r.state === 'complete' && onMain
-  const out = [`release=${release}`]
-  if (env.GITHUB_OUTPUT) appendFileSync(env.GITHUB_OUTPUT, `${out[0]}\n`)
+  // the digest of the variables' values (no secret among them): the release job proves it reads the same ones
+  const digest = settingsDigest(env)
+  const out = [`release=${release}`, `digest=${digest}`]
+  if (env.GITHUB_OUTPUT) appendFileSync(env.GITHUB_OUTPUT, `${out.join('\n')}\n`)
   const lines: string[] = []
+  // --digest given: compared even when empty, so a lost build output never skips the comparison
+  const at = args.indexOf('--digest')
+  const expected = at >= 0 ? (args[at + 1] ?? '') : null
+  if (expected !== null && expected !== digest) {
+    lines.push(
+      "**Not released: the variables differ from the build job's.** Variables set on the environment override the",
+      'repository ones in the release job only; keep the release settings repository variables (docs/RUNBOOK.md, Setup).',
+    )
+    console.log([...out, ...lines].join('\n'))
+    summary(lines, env)
+    return EXIT_VALIDATION
+  }
   if (r.state === 'partial') {
     lines.push('**Not released: the release settings are incomplete.** A half setup never deploys:')
     lines.push(...settingsLines(r, of))
@@ -73,6 +89,12 @@ function settings(args: string[], env: Env): number {
   // --require (the release job): anything short of a release on main is a failure, never a quiet pass
   if (args.includes('--require')) return release ? EXIT_OK : EXIT_VALIDATION
   return r.state === 'partial' ? EXIT_VALIDATION : EXIT_OK
+}
+
+/** sha256 of the variables' values in their order, so two jobs can compare what they read without printing it. */
+export function settingsDigest(env: Env): string {
+  const text = VARIABLES.map((s) => `${s.name}=${(env[s.name] ?? '').trim()}`).join('\n')
+  return createHash('sha256').update(text).digest('hex')
 }
 
 function write(args: string[], env: Env, root: string): number {

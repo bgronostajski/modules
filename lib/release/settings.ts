@@ -2,7 +2,7 @@
 // WP12): which repository variables and environment secrets release.yml reads, whether a run releases, and the
 // production config of the built Worker. Isomorphic (no Node APIs): lib/commands/release.ts reads the environment
 // and the files.
-// None of these exist yet: the infrastructure owner creates the resources and enters the names below in GitHub
+// None of these exist yet but CLOUDFLARE_ACCOUNT_ID (mcp-deploy.yml reads it too): the infrastructure owner creates the resources and enters the names below in GitHub
 // (docs/RUNBOOK.md, Main site on the Worker, Setup). With none set a run builds and checks and releases nothing; a
 // partial or malformed set fails the run, so a half setup never deploys.
 
@@ -15,6 +15,8 @@ export interface Setting {
   what: string
   /** The shape of a good value; a placeholder of wrangler.worker.jsonc never matches. */
   shape: RegExp
+  /** Set already for another workflow (mcp-deploy.yml): it alone does not make a partial release setup. */
+  shared?: true
 }
 
 const HEX32 = /^[0-9a-f]{32}$/
@@ -24,7 +26,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 export const RELEASE_ENVIRONMENT = 'www'
 
 export const SETTINGS: readonly Setting[] = [
-  { name: 'CLOUDFLARE_ACCOUNT_ID', kind: 'variable', what: 'the Cloudflare account', shape: HEX32 },
+  { name: 'CLOUDFLARE_ACCOUNT_ID', kind: 'variable', what: 'the Cloudflare account', shape: HEX32, shared: true },
   { name: 'SITE_D1_DATABASE_ID', kind: 'variable', what: 'the production D1 database (binding DB)', shape: UUID },
   {
     name: 'SITE_D1_DATABASE_NAME',
@@ -72,7 +74,10 @@ export const SECRETS = SETTINGS.filter((s) => s.kind === 'secret')
 export type Env = Readonly<Record<string, string | undefined>>
 
 export interface SettingsResult {
-  /** none: nothing set (no release, green); complete: every one set and well formed; partial: anything else. */
+  /**
+   * none: nothing of the release set (no release, green; a shared setting alone counts as nothing); complete: every
+   * one set and well formed; partial: anything else.
+   */
   state: 'none' | 'complete' | 'partial'
   missing: string[]
   /** Set but malformed, by name; the value itself is never repeated. */
@@ -88,7 +93,9 @@ export function checkSettings(env: Env, of: readonly Setting[]): SettingsResult 
     if (!v) missing.push(s.name)
     else if (!s.shape.test(v)) malformed.push(s.name)
   }
-  const state = missing.length === of.length ? 'none' : missing.length || malformed.length ? 'partial' : 'complete'
+  const own = of.filter((s) => !s.shared)
+  const none = own.length > 0 && own.every((s) => missing.includes(s.name))
+  const state = none ? 'none' : missing.length || malformed.length ? 'partial' : 'complete'
   return { state, missing, malformed }
 }
 

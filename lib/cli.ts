@@ -75,6 +75,11 @@ export const COMMANDS: readonly { name: string; owner: string; description: stri
     description: 'write a Webflow export directory from the API (WEBFLOW_TOKEN, read-only; owner only)',
   },
   {
+    name: 'release',
+    owner: 'WP12',
+    description: 'decide and prepare the Worker release of release.yml: settings, write, secrets, gate, limits',
+  },
+  {
     name: 'compare-live',
     owner: 'www',
     description: 'compare every sitemap and redirect URL of the live main site with a candidate; read-only',

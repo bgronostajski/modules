@@ -35,12 +35,21 @@ export function harnessGate(exit: number, report: { results: HarnessResult[] } |
   if (!report || !Array.isArray(report.results) || report.results.length === 0)
     return { ok: false, lines: [`The harness wrote no report (exit ${exit}): a build or a Worker did not start.`] }
   const lines: string[] = []
-  const failed = report.results.filter((r) => !r.skipped && r.failed.length > 0)
+  // A check that ran passes only when it counted something and every count is a pass or a named difference: a suite
+  // that crashed before its tests (total 0) or lost a count without naming it never passes.
+  const failed = report.results.filter(
+    (r) => !r.skipped && (r.failed.length > 0 || r.total <= 0 || r.passed + r.named.length !== r.total),
+  )
   const notRun = report.results.filter((r) => r.skipped)
   const browser = notRun.filter((r) => BROWSER_CHECKS.includes(key(r)) && r.skipped === NO_BROWSER_REASON)
   const otherNotRun = notRun.filter((r) => !browser.includes(r))
   const missingBrowser = BROWSER_CHECKS.filter((k) => !report.results.some((r) => key(r) === k))
-  for (const r of failed) lines.push(`FAIL ${key(r)}: ${r.failed.length} failed, ${r.passed} of ${r.total} passed`)
+  for (const r of failed)
+    lines.push(
+      r.failed.length > 0
+        ? `FAIL ${key(r)}: ${r.failed.length} failed, ${r.passed} of ${r.total} passed`
+        : `FAIL ${key(r)}: ${r.passed} of ${r.total} passed with ${r.named.length} named, the counts do not add up`,
+    )
   for (const r of otherNotRun) lines.push(`NOT RUN ${key(r)}: ${r.skipped}`)
   for (const k of missingBrowser) lines.push(`MISSING ${k}: the harness reported no result for it`)
   // 0: all ran and passed; 3: all that ran passed, some did not run (judged above). 1, 2 or anything else stops.
