@@ -75,6 +75,11 @@ export const COMMANDS: readonly { name: string; owner: string; description: stri
     description: 'write a Webflow export directory from the API (WEBFLOW_TOKEN, read-only; owner only)',
   },
   {
+    name: 'release',
+    owner: 'WP12',
+    description: 'decide and prepare the Worker release of release.yml: settings, write, secrets, gate, limits',
+  },
+  {
     name: 'compare-live',
     owner: 'www',
     description: 'compare every sitemap and redirect URL of the live main site with a candidate; read-only',
@@ -88,16 +93,6 @@ export const COMMANDS: readonly { name: string; owner: string; description: stri
     name: 'www-pull',
     owner: 'www',
     description: 'pull Strapi into www/content and the media, validated first; --check compares only',
-  },
-  {
-    name: 'www-content',
-    owner: 'www',
-    description: 'plan, read or apply the content of the main site build by WWW_CONTENT_SOURCE (pages.yml steps)',
-  },
-  {
-    name: 'www-pr-check',
-    owner: 'www',
-    description: 'fail a pull request that changes main site content while Strapi is its source (validate.yml)',
   },
 ]
 

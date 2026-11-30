@@ -63,7 +63,8 @@ const runText = (w: Workflow) =>
     .map((s) => s.run ?? '')
     .join('\n')
 
-const WP10 = ['validate.yml', 'autofix.yml', 'provenance.yml', 'watch.yml', 'sync.yml', 'pages.yml']
+// pages.yml became release.yml (unified site spec, WP12)
+const WP10 = ['validate.yml', 'autofix.yml', 'provenance.yml', 'watch.yml', 'sync.yml', 'release.yml']
 
 describe('every workflow in .github/workflows', () => {
   it('has the six WP10 workflows', () => {
@@ -122,17 +123,21 @@ describe('every workflow in .github/workflows', () => {
     }
   })
 
+  it('calls yarn without -s: Yarn 4 refuses the option (found by the dry run of release.yml)', () => {
+    for (const f of files) expect(runText(wf(f)), f).not.toMatch(/\byarn -s\b/)
+  })
+
   it('never puts event data into a run script (script injection); it goes through env', () => {
     for (const f of files)
       for (const s of steps(wf(f)))
         expect(s.run ?? '', `${f}: ${s.name}`).not.toMatch(/\$\{\{\s*(github\.event|github\.head_ref|inputs\.)/)
   })
 
-  it('runs crons at minute :17 (pages at 05:47, spec 5.1)', () => {
+  it('runs crons at minute :17 (release at 05:47, as pages was, spec 5.1)', () => {
     for (const f of files) {
       const sched = (wf(f).on.schedule as { cron: string }[] | undefined) ?? []
       for (const { cron } of sched) {
-        if (f === 'pages.yml') expect(cron).toBe('47 5 * * *')
+        if (f === 'release.yml') expect(cron).toBe('47 5 * * *')
         else expect(cron.split(' ')[0], `${f}: ${cron}`).toBe('17')
       }
     }
@@ -170,7 +175,8 @@ describe('the WP10 workflows (spec 5.1 table, 5.2 steps)', () => {
     // the summary has a job of its own (finding of 25 Oct: GitHub shows a step summary when its job ends, so check,
     // test and the builds in the same job delayed it by minutes); check, test and the builds run beside it
     const names = (k: string) => (w.jobs[k] as Job).steps.map((s) => s.name)
-    expect(Object.keys(w.jobs)).toEqual(['validate', 'checks', 'build', 'www-content'])
+    // the Strapi content guard (www-content) left with the Strapi source (unified site spec, WP12)
+    expect(Object.keys(w.jobs)).toEqual(['validate', 'checks', 'build'])
     expect(names('validate').at(-1)).toBe('Validate descriptors')
     expect(names('validate')).not.toContain('Check')
     expect(names('checks')).toEqual(expect.arrayContaining(['Scope', 'Check', 'Test']))
@@ -213,7 +219,7 @@ describe('the WP10 workflows (spec 5.1 table, 5.2 steps)', () => {
 
   it('watch: cron, push of modules/policy/quality, dispatch; own group; data-branch.ts; hive; keepalive', () => {
     const w = wf('watch.yml')
-    // quality/** (finding of 25 Oct): a revocation re-runs health, and pages.yml publishes after watch
+    // quality/** (finding of 25 Oct): a revocation re-runs health, and release.yml releases after watch
     expect(w.on).toEqual({
       schedule: [{ cron: '17 */6 * * *' }],
       push: { branches: ['main'], paths: ['modules/**', 'policy/**', 'quality/**'] },
@@ -283,361 +289,188 @@ describe('the WP10 workflows (spec 5.1 table, 5.2 steps)', () => {
     for (const g of groups) expect(['watch', 'sync']).toContain(g?.group) // collect (WP07) owns `collect`
   })
 
-  it('pages: triggers, read only, a build job without environment and a deploy job in cloudflare', () => {
-    const w = wf('pages.yml')
+  it('release: the triggers of pages.yml, read only, its own group, never cancelled', () => {
+    const w = wf('release.yml')
+    // a code change and a data refresh each release a version; no editorial trigger (spec 4.1): a publication
+    // commits to D1 with the Worker in place
     expect(w.on).toEqual({
-      // a merge that changes only cms/ (the Strapi project, spec 2026-11-27-www-strapi-cms.md) does not build the site
-      push: { branches: ['main'], 'paths-ignore': ['cms/**'] },
+      push: { branches: ['main'] },
       workflow_run: { workflows: ['watch', 'sync', 'collect'], types: ['completed'], branches: ['main'] },
       schedule: [{ cron: '47 5 * * *' }],
-      // the inputs www_content and snapshot of the Strapi CMS spec, Step 4.1 (test/www-cms/workflows.test.ts)
-      workflow_dispatch: { inputs: { www_content: expect.any(Object), snapshot: expect.any(Object) } },
+      workflow_dispatch: null,
     })
-    // Cloudflare Pages instead of GitHub Pages (Piotr and owner decision A(a), 28 Oct): no pages or id-token scope
+    expect(text('release.yml')).not.toMatch(/repository_dispatch|www_content|STRAPI|pages deploy|PAGES_SERVE_ORIGIN/)
     expect(w.permissions).toEqual({ contents: 'read' })
-    expect(w.concurrency).toEqual({ group: 'pages', 'cancel-in-progress': false })
+    expect(w.concurrency).toEqual({ group: 'release', 'cancel-in-progress': false })
+    // the one production layout, fixed: no layout variables left to roll back
     expect((w as Workflow & { env: Record<string, string> }).env).toEqual({
-      SITE_URL: "${{ vars.SITE_URL || 'https://modules.openmercato.com' }}",
-      BASE_PATH: "${{ vars.BASE_PATH || '/' }}",
-      HOME_PATH: "${{ vars.HOME_PATH || '/' }}",
-      CF_PAGES_PROJECT: "${{ vars.CF_PAGES_PROJECT || 'open-mercato-modules' }}",
-      // the merged layout of the www site migration: off until the switch (step C8 of its spec)
-      PAGES_MERGED: "${{ vars.PAGES_MERGED || '' }}",
-      // the merged layout served on modules.openmercato.com before the switch (owner's decision of 26 Nov 2026): off
-      PAGES_SERVE_ORIGIN: "${{ vars.PAGES_SERVE_ORIGIN || '' }}",
+      SITE_URL: 'https://www.openmercato.com',
+      BASE_PATH: '/run',
+      HOME_PATH: '/modules',
+      PAGES_MERGED: '1',
+      WRANGLER_SEND_METRICS: 'false',
     })
-    expect(text('pages.yml')).not.toMatch(/upload-pages-artifact|deploy-pages|github-pages|github\.io/)
-    expect(Object.keys(w.jobs)).toEqual([
-      'build',
-      'deploy',
-      'www-snapshot',
-      'www-issue',
-      'preview-build',
-      'preview',
-      'www-preview-build',
-      'www-preview',
-    ])
-    type PagesJob = Job & { env?: Record<string, string>; outputs?: Record<string, string>; needs?: string }
-    const build = w.jobs.build as PagesJob
-    const deploy = w.jobs.deploy as PagesJob
+    expect(Object.keys(w.jobs)).toEqual(['build', 'release'])
+    expect(files).not.toContain('pages.yml')
+  })
 
-    // build: no environment, so a run that does not deploy records no deployment (review of 28 Oct)
+  it('release: one build without environment, the harness gate without a browser, the Worker kept for the release', () => {
+    type ReleaseJob = Job & { env?: Record<string, string>; outputs?: Record<string, string>; needs?: string }
+    const build = wf('release.yml').jobs.build as ReleaseJob
     expect(build.environment).toBeUndefined()
-    expect(build['timeout-minutes']).toBe(15)
     expect(build.if).toContain('!github.event.repository.private')
     expect(build.if).toContain("github.event.workflow_run.conclusion == 'success'")
     expect(build.outputs).toEqual({
-      deploy: '${{ steps.settings.outputs.deploy }}',
+      release: '${{ steps.settings.outputs.release }}',
+      settings: '${{ steps.settings.outputs.digest }}',
       commit: '${{ steps.checkout.outputs.commit }}',
-      'www-snapshot': '${{ steps.read.outputs.snapshot }}',
-      'www-newest': '${{ steps.read.outputs.newest }}',
-      'www-issue': '${{ steps.read.outputs.issue }}',
+      data: '${{ steps.data.outputs.commit }}',
     })
     const b = build.steps
     expect(b.map((x) => x.name)).toEqual([
-      'Check deploy settings',
       'Checkout',
       'Set up Node',
       'Enable Corepack',
       'Install',
-      'Check layout variables',
+      'Check release settings',
       'Read data branch',
-      // the main site's content (Strapi CMS spec, Step 4.1; test/www-cms/workflows.test.ts)
-      'Choose www content',
-      'Read www content',
-      'Upload www issue text',
-      'Use www snapshot',
-      'Build',
-      'Lay out the upload',
-      'Write Functions config',
-      'Check artifact contents',
-      'Check Pages limits',
-      'Check Pages Functions',
-      'Smoke test the merged upload',
-      'Upload site',
-      'Upload www snapshot',
-      'Not deployed',
+      'Build the Worker',
+      'Check the Worker',
+      'Run the harness',
+      'Upload harness report',
+      'Upload the Worker',
     ])
-    // the emulator run of a merged upload (audit of 27 Nov 2026), skipped for the catalog alone
-    expect(b.find((x) => x.name === 'Smoke test the merged upload')).toMatchObject({
-      if: "${{ env.PAGES_MERGED == '1' }}",
-      run: 'scripts/pages-smoke.sh dist',
-    })
-    // the build and its checks run with or without the deploy settings
-    // (Read www content and Use www snapshot run by WWW_CONTENT_SOURCE and the inputs, Step 4.1 of the Strapi CMS spec)
-    for (const x of b
-      .slice(0, 17)
-      .filter((x) => !['Read www content', 'Upload www issue text', 'Use www snapshot'].includes(x.name ?? '')))
-      expect(x.if, x.name).toBeUndefined()
-    // a variable set that makes no layout stops before the build (audit of 27 Nov 2026)
-    expect(b.find((x) => x.name === 'Check layout variables')?.run).toBe('yarn om pages-site --settings')
-    // the catalog alone unless PAGES_MERGED: dist-run/ becomes the upload as it is
-    expect(b.find((x) => x.name === 'Build')?.run).toBe(
-      'if [ "$PAGES_MERGED" = "1" ]; then yarn build; else yarn build:run; fi\n',
+    // the build and its checks run whether or not the run releases: the dry run of the release logic
+    for (const x of b.slice(0, 9)) expect(x.if, x.name).toBeUndefined()
+    const settings = b.find((x) => x.name === 'Check release settings')!
+    expect(settings.run).toContain('yarn om release settings')
+    // variables only: the build job never names a secret
+    expect(JSON.stringify(build)).not.toMatch(/secrets\./)
+    expect(Object.keys(settings.env ?? {})).toEqual([
+      'ON_MAIN',
+      'CLOUDFLARE_ACCOUNT_ID',
+      'SITE_D1_DATABASE_ID',
+      'SITE_D1_DATABASE_NAME',
+      'SITE_R2_BUCKET',
+      'SITE_KV_ID',
+      'CF_ACCESS_AUDIENCE',
+      'OM_PURGE_ZONE_ID',
+    ])
+    expect(build.env?.CF_ACCESS_TEAM_DOMAIN).toBe('${{ vars.CF_ACCESS_TEAM_DOMAIN }}')
+    // one site build: the Worker; no second Astro build, no merge, no Pages Functions
+    const run = b.map((x) => x.run ?? '').join('\n')
+    expect(b.find((x) => x.name === 'Build the Worker')?.run).toBe('yarn build:worker')
+    expect(run).not.toMatch(/yarn build(:run|:www)?\b(?!:worker)|pages-site|pages-smoke|functions/)
+    expect(run).toContain('git worktree add --detach .data origin/data')
+    expect(run).toContain('::error::Cannot read the data branch; not releasing.')
+    expect(run).toContain('yarn wrangler deploy --dry-run --config dist-worker/server/wrangler.json')
+    expect(run).toContain('yarn om release limits --dist dist-worker')
+    expect(run).toContain('cp -R dist-worker "$RUNNER_TEMP/release-build"')
+    // the WP11 harness, browser checks left to the owner, judged by the gate
+    const harness = b.find((x) => x.name === 'Run the harness')!.run ?? ''
+    expect(harness).toContain(
+      'node scripts/worker-harness.ts --no-browser --data .data --out out/worker-harness || code=$?',
     )
-    expect(b.find((x) => x.name === 'Lay out the upload')?.run).toBe(
-      'rm -rf dist\nif [ "$PAGES_MERGED" = "1" ]; then yarn om pages-site --merge; else mv dist-run dist; fi\n',
-    )
-    // the switch is the repository variable: a job without environment sees no environment secret, and a
-    // job-level if cannot read secrets (review of 28 Oct)
-    expect(b[0]?.env).toEqual({
-      HAS_ACCOUNT_ID: "${{ vars.CLOUDFLARE_ACCOUNT_ID != '' }}",
-      // only a run on main deploys (Strapi CMS spec, Step 4.1)
-      ON_MAIN: "${{ github.ref == 'refs/heads/main' }}",
-    })
-    expect(text('pages.yml')).not.toMatch(/secrets\.CLOUDFLARE_ACCOUNT_ID/)
-    const upload = b.find((x) => x.name === 'Upload site')
-    expect(upload?.if).toBe("${{ steps.settings.outputs.deploy == 'true' }}")
-    expect(upload?.uses).toMatch(/^actions\/upload-artifact@/)
-    // .well-known/ is a dotfolder: without include-hidden-files the artifact drops it
-    expect(upload?.with).toEqual({
-      name: 'site',
-      path: 'dist',
+    expect(harness).toContain('yarn om release gate --report out/worker-harness/report.json --exit "$code"')
+    expect(b.find((x) => x.name === 'Upload harness report')?.if).toBe('${{ always() }}')
+    const upload = b.find((x) => x.name === 'Upload the Worker')!
+    expect(upload.if).toBe("${{ steps.settings.outputs.release == 'true' }}")
+    expect(upload.with).toEqual({
+      name: 'worker',
+      path: '${{ runner.temp }}/release-build',
       'include-hidden-files': true,
       'if-no-files-found': 'error',
-      'retention-days': 1,
+      // the approval of environment www may come the next day
+      'retention-days': 7,
     })
-    expect(b.find((x) => x.name === 'Not deployed')?.if).toBe("${{ steps.settings.outputs.deploy != 'true' }}")
+  })
 
-    // deploy: the only job in environment cloudflare, and only when the build says so
-    expect(deploy.needs).toBe('build')
-    expect(deploy.if).toBe("${{ needs.build.outputs.deploy == 'true' }}")
-    // the deployment address, under the base path when there is one (a *.pages.dev address is not redirected)
-    expect(deploy.environment).toEqual({ name: 'cloudflare', url: '${{ steps.summary.outputs.url }}' })
-    expect(deploy.steps.find((x) => x.name === 'Summary')?.env).toEqual({
-      DEPLOYMENT_URL: '${{ steps.deploy.outputs.deployment-url }}',
-    })
-    expect(deploy['timeout-minutes']).toBe(15)
-    const d = deploy.steps
-    expect(d.map((x) => x.name)).toEqual([
-      'Check token',
+  it('release: main only, environment www, the downloaded build, D1 migrations before the version', () => {
+    type ReleaseJob = Job & { env?: Record<string, string>; needs?: string }
+    const rel = wf('release.yml').jobs.release as ReleaseJob
+    expect(rel.needs).toBe('build')
+    expect(rel.if).toBe("${{ needs.build.outputs.release == 'true' && github.ref == 'refs/heads/main' }}")
+    expect(rel.environment).toEqual({ name: 'www', url: 'https://www.openmercato.com/' })
+    const r = rel.steps
+    expect(r.map((x) => x.name)).toEqual([
       'Checkout',
       'Set up Node',
       'Enable Corepack',
       'Install',
-      'Download site',
-      'Write Functions config',
-      'Check downloaded site',
+      'Check secrets',
+      'Download the Worker',
+      'Write the production config',
+      'Record the D1 recovery point',
+      'Apply D1 migrations',
       'Deploy',
-      'Summary',
     ])
-    for (const x of d) expect(x.if, x.name).toBeUndefined()
-    expect(d[0]?.env).toEqual({ HAS_TOKEN: "${{ secrets.CLOUDFLARE_API_TOKEN != '' }}" })
-    expect(d.find((x) => x.name === 'Checkout')?.with).toEqual({
+    expect(r.find((x) => x.name === 'Checkout')?.with).toEqual({
       ref: '${{ needs.build.outputs.commit }}',
       'persist-credentials': false,
     })
-    const download = d.find((x) => x.name === 'Download site')
-    expect(download?.uses).toMatch(/^actions\/download-artifact@/)
-    expect(download?.with).toEqual({ name: 'site', path: 'dist' })
-    const dep = d.find((x) => x.name === 'Deploy')
-    expect(dep?.uses).toMatch(/^cloudflare\/wrangler-action@/)
-    expect(dep?.with).toEqual({
-      apiToken: '${{ secrets.CLOUDFLARE_API_TOKEN }}',
-      accountId: '${{ vars.CLOUDFLARE_ACCOUNT_ID }}',
-      wranglerVersion: '4.149.0',
-      packageManager: 'yarn',
-      command: 'pages deploy dist --project-name=${{ env.CF_PAGES_PROJECT }} --branch=main --commit-dirty=true',
-    })
-
-    // production alone: the preview jobs have a test of their own
-    const prod = { ...w, jobs: { build: w.jobs.build as Job, deploy: w.jobs.deploy as Job } }
-    const run = runText(prod)
-    expect(run).toContain('git worktree add --detach .data origin/data')
-    expect(run).toContain('yarn build')
-    expect(run).toContain('$site/.well-known/agent-skills/index.json')
-    expect(run).toContain('test -f dist/404.html')
-    // move of 13 Nov: the site in dist/<base>/ under a base path; functions/site.ts and the layout checked in both jobs
-    expect(run).toContain('site="dist${base:+/$base}"')
-    expect(steps(prod).filter((x) => x.run === 'yarn om pages-site')).toHaveLength(2)
-    expect(run.match(/yarn om pages-site --check dist/g)).toHaveLength(2)
-    expect(run).toContain('yarn wrangler pages project validate dist')
-    // templates.openmercato.com (decision B of 29 Oct): the Functions bundle and its route list are checked before a deploy
-    expect(run).toContain('yarn wrangler pages functions build functions --outdir "$RUNNER_TEMP/functions"')
-    expect(run).toContain('test -f dist/_routes.json')
-    // the MCP server card is required only with MCP_URL (finding of 25 Oct)
-    expect(run).toContain('if [ -n "${MCP_URL:-}" ]; then')
-    expect(run).toContain('mkdir -p .data') // empty data on the first day
-    expect(run).toContain('::warning title=pages not deployed::')
-  })
-
-  it('pages: the preview of the /run layout, beside production and never in its way (15 Nov)', () => {
-    const w = wf('pages.yml')
-    type PagesJob = Job & { env?: Record<string, string>; outputs?: Record<string, string>; needs?: string }
-    const build = w.jobs.build as PagesJob
-    const deploy = w.jobs.deploy as PagesJob
-    const pb = w.jobs['preview-build'] as PagesJob
-    const pv = w.jobs.preview as PagesJob
-    // production needs nothing from the preview, so a failed preview cannot fail or skip it
-    expect(deploy.needs).toBe('build')
-    expect(build).not.toHaveProperty('needs')
-    expect(pb).not.toHaveProperty('needs')
-    expect(pv.needs).toBe('preview-build')
-    // the guards of build, plus: skipped once production itself is nested
-    expect(pb.if).toBe(
-      `\${{ ${(build.if ?? '').replace(/^\$\{\{\s*|\s*\}\}$/g, '')} && (vars.BASE_PATH == '' || vars.BASE_PATH == '/') }}`,
+    expect(r.find((x) => x.name === 'Check secrets')?.run).toBe(
+      'yarn om release settings --secrets --require --digest "$BUILD_SETTINGS"',
     )
-    expect(pv.if).toBe("${{ needs.preview-build.outputs.deploy == 'true' }}")
-    // fixed values, independent of the repository variables, and noindex for this build only
-    const fixed = {
-      SITE_URL: 'https://www.openmercato.com',
-      BASE_PATH: '/run',
-      HOME_PATH: '/modules',
-      PAGES_NOINDEX: '1',
-    }
-    // the catalog alone, even once production is merged
-    // never served on a Pages host, whatever production does (PAGES_SERVE_ORIGIN)
-    expect(pb.env).toMatchObject({ ...fixed, PAGES_MERGED: '', PAGES_SERVE_ORIGIN: '' })
-    expect(pv.env).toEqual({ ...fixed, PAGES_MERGED: '', PAGES_SERVE_ORIGIN: '', PREVIEW_BRANCH: 'run-preview' })
-    expect(build.env).not.toHaveProperty('PAGES_NOINDEX')
-    expect(deploy).not.toHaveProperty('env')
-    // the environment, token and checks of the deploy job
-    expect(pv.environment).toEqual({ name: 'cloudflare', url: '${{ steps.summary.outputs.url }}' })
-    expect(pb['timeout-minutes']).toBe(15)
-    expect(pv['timeout-minutes']).toBe(15)
-    // the outputs of the build job but those of the main site's content (Strapi CMS spec, Step 4.1)
-    const { 'www-snapshot': _snapshot, 'www-newest': _newest, 'www-issue': _issue, ...shared } = build.outputs ?? {}
-    expect(pb.outputs).toEqual(shared)
-    const byName = (j: Job, n: string) => j.steps.find((x) => x.name === n)
-    for (const n of [
-      'Check deploy settings',
-      'Read data branch',
-      'Build',
-      'Lay out the upload',
-      'Check Pages limits',
-      'Check Pages Functions',
-    ])
-      expect(byName(pb, n), n).toEqual(byName(build, n))
-    for (const n of ['Check token', 'Set up Node', 'Enable Corepack', 'Install', 'Write Functions config'])
-      expect(byName(pv, n), n).toEqual(byName(deploy, n))
-    expect(byName(pv, 'Checkout')?.with).toEqual({
-      ref: '${{ needs.preview-build.outputs.commit }}',
-      'persist-credentials': false,
-    })
-    expect(byName(pb, 'Upload preview')?.with).toEqual({
-      name: 'preview',
-      path: 'dist',
-      'include-hidden-files': true,
-      'if-no-files-found': 'error',
-      'retention-days': 1,
-    })
-    expect(byName(pb, 'Upload preview')?.if).toBe("${{ steps.settings.outputs.deploy == 'true' }}")
-    expect(byName(pv, 'Download preview')?.with).toEqual({ name: 'preview', path: 'dist' })
-    expect(byName(pb, 'Check preview contents')?.run).toContain('yarn om pages-site --check dist')
-    expect(byName(pv, 'Check downloaded preview')?.run).toContain('yarn om pages-site --check dist')
-    // a branch alias of the same project, never the production branch
-    const dep = byName(pv, 'Deploy preview')
-    expect(dep?.uses).toBe(byName(deploy, 'Deploy')?.uses)
-    expect(dep?.with).toEqual({
-      ...(byName(deploy, 'Deploy')?.with ?? {}),
-      command:
-        'pages deploy dist --project-name=${{ env.CF_PAGES_PROJECT }} --branch=${{ env.PREVIEW_BRANCH }} --commit-dirty=true',
-    })
-    expect(JSON.stringify(pv)).not.toContain('--branch=main')
-  })
-
-  it('pages: the preview of the merged layout of the www site migration, on its own alias and never production', () => {
-    const w = wf('pages.yml')
-    type PagesJob = Job & { env?: Record<string, string>; outputs?: Record<string, string>; needs?: string }
-    const build = w.jobs.build as PagesJob
-    const deploy = w.jobs.deploy as PagesJob
-    const pb = w.jobs['www-preview-build'] as PagesJob
-    const pv = w.jobs['www-preview'] as PagesJob
-    expect(pb).not.toHaveProperty('needs')
-    expect(pv.needs).toBe('www-preview-build')
-    // the guards of build, whatever production deploys
-    expect(pb.if).toBe(build.if)
-    expect(pv.if).toBe("${{ needs.www-preview-build.outputs.deploy == 'true' }}")
-    const fixed = {
-      SITE_URL: 'https://www.openmercato.com',
-      BASE_PATH: '/run',
-      HOME_PATH: '/modules',
-      PAGES_NOINDEX: '1',
-      PAGES_MERGED: '1',
-      PAGES_SERVE_ORIGIN: '',
-    }
-    expect(pb.env).toMatchObject(fixed)
-    expect(pv.env).toEqual({ ...fixed, PREVIEW_BRANCH: 'www-preview' })
-    expect(pv.environment).toEqual({ name: 'cloudflare', url: '${{ steps.summary.outputs.url }}' })
-    // the outputs of the build job but those of the main site's content (Strapi CMS spec, Step 4.1)
-    const { 'www-snapshot': _snapshot, 'www-newest': _newest, 'www-issue': _issue, ...shared } = build.outputs ?? {}
-    expect(pb.outputs).toEqual(shared)
-    const byName = (j: Job, n: string) => j.steps.find((x) => x.name === n)
-    expect(pb.steps.map((x) => x.name)).toEqual([
-      'Check deploy settings',
-      'Checkout',
-      'Set up Node',
-      'Enable Corepack',
-      'Install',
-      'Read data branch',
-      'Build',
-      'Merge',
-      'Write Functions config',
-      'Check merged contents',
-      'Check Pages limits',
-      'Check Pages Functions',
-      'Smoke test the merged upload',
-      'Upload preview',
-    ])
-    expect(byName(pb, 'Smoke test the merged upload')?.run).toBe('scripts/pages-smoke.sh dist')
-    for (const n of ['Check deploy settings', 'Read data branch', 'Check Pages limits', 'Check Pages Functions'])
-      expect(byName(pb, n), n).toEqual(byName(build, n))
-    expect(byName(pb, 'Build')?.run).toBe('yarn build')
-    expect(byName(pb, 'Merge')?.run).toBe('yarn om pages-site --merge')
-    expect(byName(pb, 'Check merged contents')?.run).toContain('yarn om pages-site --check dist')
-    for (const n of ['Check token', 'Set up Node', 'Enable Corepack', 'Install', 'Write Functions config'])
-      expect(byName(pv, n), n).toEqual(byName(deploy, n))
-    expect(byName(pb, 'Upload preview')?.with).toMatchObject({ name: 'www-preview', path: 'dist' })
-    expect(byName(pv, 'Download preview')?.with).toEqual({ name: 'www-preview', path: 'dist' })
-    expect(byName(pv, 'Check downloaded preview')?.run).toContain('yarn om pages-site --check dist')
-    const dep = byName(pv, 'Deploy preview')
-    expect(dep?.with).toEqual({
-      ...(byName(deploy, 'Deploy')?.with ?? {}),
-      command:
-        'pages deploy dist --project-name=${{ env.CF_PAGES_PROJECT }} --branch=${{ env.PREVIEW_BRANCH }} --commit-dirty=true',
-    })
-    expect(JSON.stringify(pv)).not.toContain('--branch=main')
-  })
-
-  it('pages and mcp-deploy read the Cloudflare account ID the same way, from the repository variable', () => {
-    const accountIds = ['pages.yml', 'mcp-deploy.yml'].flatMap((f) =>
-      steps(wf(f))
-        .filter((s) => s.uses?.startsWith('cloudflare/wrangler-action@'))
-        .map((s) => s.with?.accountId),
+    // the release job reads the variables the build job decided with (an environment variable would override them)
+    expect(r.find((x) => x.name === 'Check secrets')?.env?.BUILD_SETTINGS).toBe('${{ needs.build.outputs.settings }}')
+    expect(r.find((x) => x.name === 'Download the Worker')?.with).toEqual({ name: 'worker', path: 'dist-worker' })
+    // never a second build in the release job
+    const run = r.map((x) => x.run ?? '').join('\n')
+    expect(run).not.toMatch(/build:worker|astro build|om emit/)
+    const at = (n: string) => r.findIndex((x) => x.name === n)
+    expect(at('Apply D1 migrations')).toBeLessThan(at('Deploy'))
+    expect(at('Record the D1 recovery point')).toBeLessThan(at('Apply D1 migrations'))
+    expect(r[at('Apply D1 migrations')]?.run).toBe(
+      'yarn wrangler d1 migrations apply DB --remote --config dist-worker/server/wrangler.json',
     )
-    // pages.yml: the deploy and the two previews; mcp-deploy.yml: the Worker
-    expect(accountIds).toEqual([
-      '${{ vars.CLOUDFLARE_ACCOUNT_ID }}',
-      '${{ vars.CLOUDFLARE_ACCOUNT_ID }}',
-      '${{ vars.CLOUDFLARE_ACCOUNT_ID }}',
-      '${{ vars.CLOUDFLARE_ACCOUNT_ID }}',
-    ])
+    const deploy = r[at('Deploy')]!
+    expect(deploy.run).toContain(
+      'yarn wrangler deploy --config dist-worker/server/wrangler.json --secrets-file "$secrets"',
+    )
+    expect(deploy.run).toContain('trap \'rm -f "$secrets"\' EXIT')
+    // no route, no domain, no alternate address from a release: the switch is the operator's
+    expect(run).not.toMatch(/--routes?\b|--domains?\b|workers_dev|pages deploy/)
+    // the secrets reach only the steps that need them, never the job env
+    expect(JSON.stringify(rel.env)).not.toMatch(/secrets\./)
+    for (const x of r) {
+      const names = Object.values(x.env ?? {}).join(' ')
+      if (/secrets\./.test(names))
+        expect(['Check secrets', 'Record the D1 recovery point', 'Apply D1 migrations', 'Deploy'], x.name).toContain(
+          x.name,
+        )
+    }
+    expect(r[at('Deploy')]?.env?.OM_PURGE_TOKEN).toBe('${{ secrets.OM_PURGE_TOKEN }}')
+    expect(rel.env?.CLOUDFLARE_ACCOUNT_ID).toBe('${{ vars.CLOUDFLARE_ACCOUNT_ID }}')
   })
 
-  it('the wrangler the deploy runs uploads .well-known (its walk skips no dotfolder but .git and .wrangler)', () => {
-    // pinned to 4.149.0 like wranglerVersion: a new wrangler with another ignore list fails here and is re-checked
+  it('release and mcp-deploy read the Cloudflare account ID the same way, from the repository variable', () => {
+    expect((wf('release.yml').jobs.release as Job & { env?: Record<string, string> }).env?.CLOUDFLARE_ACCOUNT_ID).toBe(
+      '${{ vars.CLOUDFLARE_ACCOUNT_ID }}',
+    )
+    const mcp = steps(wf('mcp-deploy.yml'))
+      .filter((s) => s.uses?.startsWith('cloudflare/wrangler-action@'))
+      .map((s) => s.with?.accountId)
+    expect(mcp).toEqual(['${{ vars.CLOUDFLARE_ACCOUNT_ID }}'])
+  })
+
+  it('the wrangler the release runs uploads .well-known as a Worker asset (it skips only its metafiles)', () => {
+    // pinned to 4.149.0 (package.json): a new wrangler with another ignore rule fails here and is re-checked
     const pkg = JSON.parse(readFileSync(join(ROOT, 'node_modules', 'wrangler', 'package.json'), 'utf8')) as {
       version: string
     }
     expect(pkg.version).toBe('4.149.0')
     const cli = readFileSync(join(ROOT, 'node_modules', 'wrangler', 'wrangler-dist', 'cli.js'), 'utf8')
-    const at = cli.indexOf('validate2 = /* @__PURE__ */ __name(async (args) => {')
+    const at = cli.indexOf('async function createAssetsIgnoreFunction(dir2) {')
     expect(at).toBeGreaterThan(0)
-    const list = /const IGNORE_LIST = \[([^\]]*)\]/.exec(cli.slice(at, at + 2000))?.[1] ?? ''
-    expect([...list.matchAll(/"([^"]+)"/g)].map((m) => m[1])).toEqual([
-      '_worker.js',
-      '_redirects',
-      '_headers',
-      '_routes.json',
-      'functions',
-      '**/.DS_Store',
-      '**/node_modules',
-      '**/.git',
-      '.wrangler',
+    const list = /const ignorePatterns = \[([^\]]*)\]/.exec(cli.slice(at, at + 800))?.[1] ?? ''
+    expect([...list.matchAll(/\$\{(\w+)\}/g)].map((m) => m[1])).toEqual([
+      'CF_ASSETS_IGNORE_FILENAME',
+      'REDIRECTS_FILENAME',
+      'HEADERS_FILENAME',
     ])
   })
 
-  it('workflow names match the workflow_run chain of pages.yml', () => {
+  it('workflow names match the workflow_run chain of release.yml', () => {
     expect(wf('watch.yml').name).toBe('watch')
     expect(wf('sync.yml').name).toBe('sync')
   })
