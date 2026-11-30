@@ -1,13 +1,13 @@
 {
   "locator": "npm:@open-mercato/checkout",
-  "checkedAt": "2026-11-29T20:37:58Z",
+  "checkedAt": "2026-11-30T08:33:23Z",
   "firstSeenAt": "2026-10-23T02:34:30Z",
   "npm": {
     "name": "@open-mercato/checkout",
     "distTags": {
       "canary": "0.6.8-canary.322.1.0b9d350501",
       "latest": "0.10.1",
-      "develop": "0.11.1-develop.8762.1.23feedb2a3"
+      "develop": "0.11.1-develop.8784.1.e9d95a72f5"
     },
     "latestStable": "0.10.1",
     "previousStable": "0.10.0",
@@ -47,9 +47,9 @@
     "repo": "open-mercato/open-mercato",
     "redirectedFrom": null,
     "archived": false,
-    "pushedAt": "2026-11-29T20:35:54Z",
+    "pushedAt": "2026-11-30T08:28:20Z",
     "defaultBranch": "main",
-    "stars": 1975,
+    "stars": 1976,
     "license": "MIT",
     "topics": [
       "crm",
@@ -245,6 +245,6 @@
   "advisories": [],
   "type": "official",
   "typeReason": "Scope @open-mercato.",
-  "downloads30d": 86323,
+  "downloads30d": 87781,
   "errors": []
 }
