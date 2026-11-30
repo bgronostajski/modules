@@ -171,7 +171,8 @@ describe('the WP10 workflows (spec 5.1 table, 5.2 steps)', () => {
     // the summary has a job of its own (finding of 25 Oct: GitHub shows a step summary when its job ends, so check,
     // test and the builds in the same job delayed it by minutes); check, test and the builds run beside it
     const names = (k: string) => (w.jobs[k] as Job).steps.map((s) => s.name)
-    expect(Object.keys(w.jobs)).toEqual(['validate', 'checks', 'build', 'www-content'])
+    // the Strapi content guard (www-content) left with the Strapi source (unified site spec, WP12)
+    expect(Object.keys(w.jobs)).toEqual(['validate', 'checks', 'build'])
     expect(names('validate').at(-1)).toBe('Validate descriptors')
     expect(names('validate')).not.toContain('Check')
     expect(names('checks')).toEqual(expect.arrayContaining(['Scope', 'Check', 'Test']))

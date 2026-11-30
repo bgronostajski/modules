@@ -203,35 +203,3 @@ jobs:
           # the banner, CTA tracker and carousel scripts driven in Chromium on a fixture page
           yarn playwright install --with-deps chromium
           WWW_BROWSER=1 yarn vitest run test/www/site-behavior-browser.test.ts
-
-  # Strapi CMS spec 2026-11-27-www-strapi-cms.md, Step 6.2: once Strapi is the source of the main site (the repository
-  # variable WWW_CONTENT_SOURCE is `strapi`), the next build overwrites www/content and the media with the pull, so a
-  # pull request that changes www/content/** (except embeds/, redirects.yaml and llms.txt), www/public/media/** or
-  # www/public/files/** fails here instead of losing its edit. Unset, `files` or `shadow`: the job passes. A pull
-  # request from a fork that gets no value for the variable is treated as `strapi` (lib/www-cms/pr-check.ts). The
-  # variable is no secret; the command imports no dependency, so there is no install. Not a required check: the pull
-  # request that goes back to files (docs/RUNBOOK.md, Main site content in Strapi, Rollback) is merged with it red.
-  www-content:
-    name: www content
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-
-      - name: Set up Node
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version-file: .nvmrc
-
-      - name: Check www content
-        env:
-          WWW_CONTENT_SOURCE: ${{ vars.WWW_CONTENT_SOURCE }}
-          PR_FROM_FORK: ${{ github.event.pull_request.head.repo.full_name != github.repository }}
-          BASE_REF: ${{ github.base_ref }}
-        run: |
-          set -o pipefail
-          git diff --name-only --no-renames -z "origin/$BASE_REF...HEAD" | node lib/cli.ts www-pr-check
