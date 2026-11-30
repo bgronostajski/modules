@@ -159,6 +159,8 @@ export function productionConfig(built: BuiltConfig, env: Env): BuiltConfig {
     CF_ACCESS_TEAM_DOMAIN: v('CF_ACCESS_TEAM_DOMAIN'),
     CF_ACCESS_AUDIENCE: v('CF_ACCESS_AUDIENCE'),
     OM_PURGE_ZONE_ID: v('OM_PURGE_ZONE_ID'),
+    // the router moves plain http to https (src/worker/router.ts); never set for `wrangler dev`, asked over http
+    OM_HTTPS_ONLY: '1',
   }
   return out
 }

@@ -6,6 +6,11 @@
 //   verify         the parity checks only.
 //   backup --to <dir>               a matched copy of the D1 rows and the R2 objects, private (drafts included).
 //   restore --from <dir> --state <new state folder>   the copy into a fresh D1 and R2, then checked.
+//   site-media --to <dir>          no state: the standalone media (the site's own files and every file its code
+//                  names, lib/emdash/media.ts) as SQL for `wrangler d1 execute --remote --file <dir>/site-media.sql`
+//                  and their objects in <dir>/r2/<key> with <dir>/r2.tsv (key, content type) for `wrangler r2 object
+//                  put`; both idempotent. With a built site, exit 1 when a built page names media the Worker would
+//                  answer 404 (each is printed).
 // Options: --state <dir> (default .wrangler/state), --content <dir> (www/content), --public <dir> (www/public),
 // --built <dir> (dist-www when it exists: the derivatives of www/image-variants.ts), --export <dir> with
 // --media-cache <dir> and --docs-sitemap <file> (the live forms are imported offline from the cache).
@@ -13,7 +18,7 @@
 // 2 environment error.
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { isAbsolute, join, resolve } from 'node:path'
+import { dirname, isAbsolute, join, resolve } from 'node:path'
 import type { CommandContext } from '../cli.ts'
 import { EXIT_ENV, EXIT_OK } from '../cli.ts'
 import { captureExport, type CaptureRecord } from '../import-webflow/capture.ts'
@@ -25,7 +30,8 @@ import { folderBytes, openLocal, type LocalTarget } from '../emdash/import-local
 import { renderImportReport } from '../emdash/import-report.ts'
 import { ROUND_TRIP_DIFFERENCES, verifyImport } from '../emdash/import-verify.ts'
 import { prepareSource, runEmDashImport, summaryOf, type ImportOptions } from '../emdash/import.ts'
-import { listAll } from '../emdash/media-store.ts'
+import { r2Key } from '../emdash/media.ts'
+import { listAll, versionRowsSql } from '../emdash/media-store.ts'
 import type { WwwCollection } from '../schema/www-content.ts'
 
 export const description =
@@ -34,7 +40,7 @@ export const description =
 const EXIT_DIFF = 1
 
 interface Args {
-  mode: 'run' | 'verify' | 'backup' | 'restore'
+  mode: 'run' | 'verify' | 'backup' | 'restore' | 'site-media'
   state: string
   content: string
   public: string
@@ -51,7 +57,8 @@ export function parseArgs(argv: readonly string[]): Args {
   let i = 0
   if (argv[0] && !argv[0].startsWith('-')) {
     const m = argv[0]
-    if (m !== 'run' && m !== 'verify' && m !== 'backup' && m !== 'restore') throw new Error(`unknown mode ${m}`)
+    if (m !== 'run' && m !== 'verify' && m !== 'backup' && m !== 'restore' && m !== 'site-media')
+      throw new Error(`unknown mode ${m}`)
     a.mode = m
     i = 1
   }
@@ -97,6 +104,7 @@ export function parseArgs(argv: readonly string[]): Args {
     }
   }
   if (a.mode === 'backup' && !a.to) throw new Error('backup needs --to <dir>')
+  if (a.mode === 'site-media' && !a.to) throw new Error('site-media needs --to <dir>')
   if (a.mode === 'restore' && !a.from) throw new Error('restore needs --from <dir> and --state <a new state folder>')
   return a
 }
@@ -119,6 +127,36 @@ function killSwitch(): ImportOptions['onStep'] {
   }
 }
 
+/**
+ * `site-media --to <dir>`: what production needs so every standalone media path answers, without a local state: the
+ * rows as SQL and the objects as files. Writes nothing anywhere else.
+ */
+async function siteMedia(contentDir: string, publicDir: string, builtDir: string | undefined, to: string) {
+  const { inv } = await prepareSource({ contentDir, publicDir, ...(builtDir ? { builtDir } : {}) })
+  const standalone = inv.versions.filter((v) => v.standalone)
+  mkdirSync(join(to, 'r2'), { recursive: true })
+  writeFileSync(join(to, 'site-media.sql'), versionRowsSql(standalone))
+  const objects = new Map<string, { bytes: Uint8Array; contentType: string }>()
+  for (const v of standalone) {
+    objects.set(r2Key(v.digest), { bytes: v.bytes, contentType: v.contentType })
+    for (const d of v.derivatives) objects.set(r2Key(d.digest), { bytes: d.bytes, contentType: d.contentType })
+  }
+  const lines: string[] = []
+  for (const [key, o] of [...objects].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))) {
+    mkdirSync(dirname(join(to, 'r2', key)), { recursive: true })
+    writeFileSync(join(to, 'r2', key), o.bytes)
+    lines.push(`${key}\t${o.contentType}`)
+  }
+  writeFileSync(join(to, 'r2.tsv'), `${lines.join('\n')}\n`)
+  const built = inv.problems.filter((p) => p.built)
+  for (const p of built) console.log(`emdash-import: built page ${p.item}: ${p.why}`)
+  console.log(
+    `emdash-import: ${standalone.length} standalone media versions, ${objects.size} objects in ${to}` +
+      (builtDir ? `; ${built.length} media paths of the built pages the Worker would not serve` : '; no built site'),
+  )
+  return built.length === 0 ? EXIT_OK : EXIT_DIFF
+}
+
 export default async function emdashImport(ctx: CommandContext): Promise<number> {
   let args: Args
   try {
@@ -128,6 +166,9 @@ export default async function emdashImport(ctx: CommandContext): Promise<number>
     return EXIT_ENV
   }
   const abs = (p: string) => (isAbsolute(p) ? p : resolve(process.cwd(), p))
+  const builtDir = (): string | undefined =>
+    args.built ? abs(args.built) : existsSync(join(ctx.root, 'dist-www')) ? join(ctx.root, 'dist-www') : undefined
+  if (args.mode === 'site-media') return siteMedia(abs(args.content), abs(args.public), builtDir(), abs(args.to!))
   const state = abs(args.state)
   const started = Date.now()
   if (args.mode === 'restore') {
@@ -174,11 +215,7 @@ export default async function emdashImport(ctx: CommandContext): Promise<number>
       )
       return EXIT_OK
     }
-    const built = args.built
-      ? abs(args.built)
-      : existsSync(join(ctx.root, 'dist-www'))
-        ? join(ctx.root, 'dist-www')
-        : undefined
+    const built = builtDir()
     const source: Parameters<typeof prepareSource>[0] = {
       contentDir: abs(args.content),
       publicDir: abs(args.public),

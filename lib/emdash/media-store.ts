@@ -123,7 +123,69 @@ export async function writeVersionRows(db: AnyDb, v: MediaVersion): Promise<numb
       (version_id, name, path, r2_key, digest, content_type, byte_size, width, height)
       VALUES (${v.id}, ${d.name}, ${d.path}, ${r2Key(d.digest)}, ${d.digest}, ${d.contentType}, ${d.bytes.byteLength},
         ${d.width ?? null}, ${d.height ?? null})`)
+  // the grant follows the inventory: a file the site's code starts or stops naming (lib/emdash/media.ts) changes it
+  await run(sql`UPDATE om_media_versions SET standalone = ${v.standalone ? 1 : 0}
+    WHERE id = ${v.id} AND standalone != ${v.standalone ? 1 : 0}`)
   return added
+}
+
+/** A value as an SQLite literal: NULL, a number, or a quoted string. */
+const literal = (v: string | number | null | undefined): string =>
+  v === null || v === undefined ? 'NULL' : typeof v === 'number' ? String(v) : `'${v.replace(/'/g, "''")}'`
+
+/**
+ * The rows of writeVersionRows() as one SQL text, for `wrangler d1 execute --remote --file`: the same idempotent
+ * inserts, then the standalone flag set to the inventory's. Run twice, the second run changes nothing.
+ */
+export function versionRowsSql(versions: readonly MediaVersion[]): string {
+  const out: string[] = []
+  for (const v of versions) {
+    out.push(`INSERT OR IGNORE INTO om_media (id) VALUES (${literal(v.mediaId)});`)
+    out.push(
+      `INSERT OR IGNORE INTO om_media_versions (id, media_id, digest, r2_key, content_type, byte_size, width, height, alt_text, original_url, standalone) VALUES (${[
+        v.id,
+        v.mediaId,
+        v.digest,
+        r2Key(v.digest),
+        v.contentType,
+        v.bytes.byteLength,
+        v.width,
+        v.height,
+        v.alt,
+        v.originalUrl,
+        v.standalone ? 1 : 0,
+      ]
+        .map(literal)
+        .join(', ')});`,
+    )
+    out.push(
+      `INSERT OR IGNORE INTO om_media_aliases (alias, version_id, kind) VALUES (${literal(v.path)}, ${literal(v.id)}, 'site');`,
+    )
+    if (v.webflowUrl)
+      out.push(
+        `INSERT OR IGNORE INTO om_media_aliases (alias, version_id, kind) VALUES (${literal(v.webflowUrl)}, ${literal(v.id)}, 'webflow');`,
+      )
+    for (const d of v.derivatives)
+      out.push(
+        `INSERT OR IGNORE INTO om_media_derivatives (version_id, name, path, r2_key, digest, content_type, byte_size, width, height) VALUES (${[
+          v.id,
+          d.name,
+          d.path,
+          r2Key(d.digest),
+          d.digest,
+          d.contentType,
+          d.bytes.byteLength,
+          d.width,
+          d.height,
+        ]
+          .map(literal)
+          .join(', ')});`,
+      )
+    out.push(
+      `UPDATE om_media_versions SET standalone = ${v.standalone ? 1 : 0} WHERE id = ${literal(v.id)} AND standalone != ${v.standalone ? 1 : 0};`,
+    )
+  }
+  return `${out.join('\n')}\n`
 }
 
 /** Links a content revision to the media versions it exposes. Returns the rows added. */

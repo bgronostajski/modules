@@ -434,6 +434,26 @@
     {
       "host": "www.openmercato.com",
       "method": "GET",
+      "path": "/run/m/%40open-mercato/ai-assistant",
+      "status": 200,
+      "contentType": "text/html; charset=utf-8",
+      "cacheControl": "public, max-age=0, must-revalidate",
+      "xRobotsTag": "noindex",
+      "cors": "*",
+      "strictTransportSecurity": "max-age=31536000",
+      "xFrameOptions": "SAMEORIGIN",
+      "xContentTypeOptions": "nosniff",
+      "bytes": 113054,
+      "sha256": "78ac173374a54381dc9516665b38d8f12734f4fd577161a20efd517f37064c16",
+      "stripped": ["footer-year"],
+      "html": {
+        "title": "Ai Assistant · @open-mercato/ai-assistant · Open Mercato Modules",
+        "canonical": "https://www.openmercato.com/run/m/@open-mercato/ai-assistant"
+      }
+    },
+    {
+      "host": "www.openmercato.com",
+      "method": "GET",
       "path": "/run/t/acme/kiosk",
       "status": 200,
       "contentType": "text/html; charset=utf-8",
@@ -1614,6 +1634,26 @@
     {
       "host": "modules.openmercato.com",
       "method": "GET",
+      "path": "/run/m/%40open-mercato/ai-assistant",
+      "status": 200,
+      "contentType": "text/html; charset=utf-8",
+      "cacheControl": "public, max-age=0, must-revalidate",
+      "xRobotsTag": "noindex",
+      "cors": "*",
+      "strictTransportSecurity": "max-age=31536000",
+      "xFrameOptions": "SAMEORIGIN",
+      "xContentTypeOptions": "nosniff",
+      "bytes": 113054,
+      "sha256": "78ac173374a54381dc9516665b38d8f12734f4fd577161a20efd517f37064c16",
+      "stripped": ["footer-year"],
+      "html": {
+        "title": "Ai Assistant · @open-mercato/ai-assistant · Open Mercato Modules",
+        "canonical": "https://www.openmercato.com/run/m/@open-mercato/ai-assistant"
+      }
+    },
+    {
+      "host": "modules.openmercato.com",
+      "method": "GET",
       "path": "/run/t/acme/kiosk",
       "status": 200,
       "contentType": "text/html; charset=utf-8",
@@ -2717,6 +2757,26 @@
       "strictTransportSecurity": "max-age=31536000",
       "xFrameOptions": "SAMEORIGIN",
       "xContentTypeOptions": "nosniff"
+    },
+    {
+      "host": "templates.openmercato.com",
+      "method": "GET",
+      "path": "/run/m/%40open-mercato/ai-assistant",
+      "status": 200,
+      "contentType": "text/html; charset=utf-8",
+      "cacheControl": "public, max-age=0, must-revalidate",
+      "xRobotsTag": "noindex",
+      "cors": "*",
+      "strictTransportSecurity": "max-age=31536000",
+      "xFrameOptions": "SAMEORIGIN",
+      "xContentTypeOptions": "nosniff",
+      "bytes": 113054,
+      "sha256": "78ac173374a54381dc9516665b38d8f12734f4fd577161a20efd517f37064c16",
+      "stripped": ["footer-year"],
+      "html": {
+        "title": "Ai Assistant · @open-mercato/ai-assistant · Open Mercato Modules",
+        "canonical": "https://www.openmercato.com/run/m/@open-mercato/ai-assistant"
+      }
     },
     {
       "host": "templates.openmercato.com",
@@ -3831,6 +3891,26 @@
       "strictTransportSecurity": "max-age=31536000",
       "xFrameOptions": "SAMEORIGIN",
       "xContentTypeOptions": "nosniff"
+    },
+    {
+      "host": "open-mercato-modules.pages.dev",
+      "method": "GET",
+      "path": "/run/m/%40open-mercato/ai-assistant",
+      "status": 200,
+      "contentType": "text/html; charset=utf-8",
+      "cacheControl": "public, max-age=0, must-revalidate",
+      "xRobotsTag": "noindex",
+      "cors": "*",
+      "strictTransportSecurity": "max-age=31536000",
+      "xFrameOptions": "SAMEORIGIN",
+      "xContentTypeOptions": "nosniff",
+      "bytes": 113054,
+      "sha256": "78ac173374a54381dc9516665b38d8f12734f4fd577161a20efd517f37064c16",
+      "stripped": ["footer-year"],
+      "html": {
+        "title": "Ai Assistant · @open-mercato/ai-assistant · Open Mercato Modules",
+        "canonical": "https://www.openmercato.com/run/m/@open-mercato/ai-assistant"
+      }
     },
     {
       "host": "open-mercato-modules.pages.dev",

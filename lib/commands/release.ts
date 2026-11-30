@@ -15,11 +15,31 @@
 //                          The verdict on a harness run (lib/release/gate.ts, harnessGate). Exit 0 pass, 1 stop.
 //   limits --dist <dir> --wrangler-log <file>
 //                          The bundle and the assets within the account's limits. Exit 0 within, 1 over.
+//   environment            The environment of this release (lib/release/data-release.ts, decision 3a): `www-data`
+//                          when the code is that of the last release approved through `www` and only data files
+//                          changed since, else `www`. Reads COMMIT, RELEASE_DATA_ENVIRONMENT, GITHUB_TOKEN,
+//                          GITHUB_REPOSITORY and GITHUB_API_URL; prints and appends `environment=` to $GITHUB_OUTPUT.
+//                          Always exit 0: any doubt or API error is `www`.
+//   environment --expect <name>
+//                          The release job's check before it deploys through `www-data`: decides again and exits 1
+//                          unless the answer is still <name> (a re-run of an old data release meets newer approved
+//                          code and stops). Writes no output.
+//   record                 After an approved deploy through `www`: the deployment record of that code release
+//                          (COMMIT, DATA, GITHUB_RUN_ID, GITHUB_TOKEN with deployments: write). A failure is a warning,
+//                          exit 0: the next data release then waits for an approval, as before.
 import { appendFileSync, chmodSync, existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import { join, relative, resolve } from 'node:path'
 import type { CommandContext } from '../cli.ts'
 import { EXIT_ENV, EXIT_OK, EXIT_VALIDATION } from '../cli.ts'
+import {
+  DATA_ENVIRONMENT,
+  DATA_SWITCH,
+  recordCodeRelease,
+  releaseEnvironment,
+  restApi,
+  type GitHubApi,
+} from '../release/data-release.ts'
 import { gzipKiBOf, harnessGate, limitProblems, type HarnessResult } from '../release/gate.ts'
 import {
   checkSettings,
@@ -33,7 +53,7 @@ import {
 } from '../release/settings.ts'
 
 export const description =
-  'decide and prepare the Worker release of release.yml: settings, write, secrets, gate, limits'
+  'decide and prepare the Worker release of release.yml: settings, write, secrets, gate, limits, environment, record'
 
 function option(args: string[], name: string): string | null {
   const i = args.indexOf(name)
@@ -176,15 +196,72 @@ function limits(args: string[], root: string): number {
   return problems.length ? EXIT_VALIDATION : EXIT_OK
 }
 
+/** The API of the job's token, or null without one. */
+function apiOf(env: Env): GitHubApi | null {
+  const token = (env.GITHUB_TOKEN ?? '').trim()
+  return token ? restApi({ token, ...(env.GITHUB_API_URL ? { base: env.GITHUB_API_URL } : {}) }) : null
+}
+
+async function environment(args: string[], env: Env, api: GitHubApi | null): Promise<number> {
+  const repo = (env.GITHUB_REPOSITORY ?? '').trim()
+  const enabled = (env[DATA_SWITCH] ?? '').trim() === DATA_ENVIRONMENT
+  const d =
+    api && repo
+      ? await releaseEnvironment({ api, repo, commit: (env.COMMIT ?? '').trim(), enabled })
+      : { environment: 'www', reason: 'no GitHub token or repository in this run' }
+  const expect = option(args, '--expect')
+  if (expect === null && args.some((a) => a === '--expect' || a.startsWith('--expect=')))
+    return usage('--expect needs a name')
+  if (expect !== null) {
+    // the release job asks again before it deploys: a re-run of an old data release finds newer approved code and stops
+    const ok = d.environment === expect
+    const line = ok
+      ? `Release environment confirmed: \`${d.environment}\` (${d.reason}).`
+      : `::error::The build job chose \`${expect}\`, but now it is \`${d.environment}\` (${d.reason}); not releasing.`
+    console.log(line)
+    summary([line.replace(/^::error::/, '')], env)
+    return ok ? EXIT_OK : EXIT_VALIDATION
+  }
+  const out = `environment=${d.environment}`
+  if (env.GITHUB_OUTPUT) appendFileSync(env.GITHUB_OUTPUT, `${out}\n`)
+  const lines = [`Release environment: \`${d.environment}\` (${d.reason}).`]
+  console.log([out, ...lines].join('\n'))
+  summary(lines, env)
+  return EXIT_OK
+}
+
+async function record(env: Env, api: GitHubApi | null): Promise<number> {
+  const repo = (env.GITHUB_REPOSITORY ?? '').trim()
+  const runId = Number(env.GITHUB_RUN_ID)
+  try {
+    if (!api || !repo || !Number.isSafeInteger(runId)) throw new Error('no GitHub token, repository or run id')
+    const id = await recordCodeRelease({
+      api,
+      repo,
+      commit: (env.COMMIT ?? '').trim(),
+      runId,
+      ...(env.DATA ? { data: env.DATA.trim() } : {}),
+    })
+    const line = `Recorded the code release approved through www (deployment ${id}).`
+    console.log(line)
+    summary([line], env)
+  } catch (e) {
+    const line = `::warning::The approved code release was not recorded (${(e as Error).message}); the next data release waits for an approval.`
+    console.log(line)
+    summary([line.replace(/^::warning::/, '')], env)
+  }
+  return EXIT_OK
+}
+
 function usage(problem: string): number {
   console.error(`release: ${problem}`)
   console.error(
-    'usage: yarn om release <settings [--secrets]|write --config <f>|secrets --to <f>|gate --report <f> --exit <n>|limits --dist <d> --wrangler-log <f>>',
+    'usage: yarn om release <settings [--secrets]|write --config <f>|secrets --to <f>|gate --report <f> --exit <n>|limits --dist <d> --wrangler-log <f>|environment [--expect <name>]|record>',
   )
   return EXIT_ENV
 }
 
-export default function release(ctx: CommandContext): number {
+export default function release(ctx: CommandContext): number | Promise<number> {
   const [sub, ...args] = ctx.args
   const env = process.env as Env
   // paths are the caller's, relative to where yarn runs (the checkout in release.yml), not to this file
@@ -194,5 +271,7 @@ export default function release(ctx: CommandContext): number {
   if (sub === 'secrets') return secrets(args, env, root)
   if (sub === 'gate') return gate(args, env, root)
   if (sub === 'limits') return limits(args, root)
+  if (sub === 'environment') return environment(args, env, apiOf(env))
+  if (sub === 'record') return record(env, apiOf(env))
   return usage(sub ? `unknown subcommand ${sub}` : 'no subcommand')
 }

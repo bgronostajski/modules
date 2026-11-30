@@ -10,8 +10,8 @@
 // A second run over the same source writes nothing: no revision, no upload, no row. A run that stopped midway
 // finishes what it started. An entry edited in EmDash since the import wrote it is never overwritten: when its
 // source changed too, it is a conflict for the owner, never decided by a timestamp.
-import { readdirSync, readFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
 import { sql, type Kysely } from 'kysely'
 import { applySeed, type Database } from 'emdash'
 import { runMigrations } from 'emdash/db'
@@ -51,8 +51,10 @@ export interface ImportOptions {
   contentDir: string
   /** www/public: the originals. */
   publicDir: string
-  /** A built main site (dist-www) to read the derivatives from. */
+  /** A built main site (dist-www) to read the derivatives from; its pages must name only public media. */
   builtDir?: string
+  /** The site's code, whose media are standalone; default the `src` folder beside publicDir (www/src). */
+  codeDir?: string
   /** The live-variant tree of a freeze export (`import-webflow` with the live items): its content folder. */
   liveDir?: string
   /** ... and its public folder, the media the live forms name. */
@@ -354,11 +356,16 @@ async function missingRequired(db: Db): Promise<string[]> {
 
 /** What a run reads: the source set and the media inventory (the verification reads the same). */
 export async function prepareSource(
-  opts: Pick<ImportOptions, 'contentDir' | 'publicDir' | 'builtDir' | 'liveDir' | 'livePublicDir' | 'webflowUrls'>,
+  opts: Pick<
+    ImportOptions,
+    'contentDir' | 'publicDir' | 'builtDir' | 'codeDir' | 'liveDir' | 'livePublicDir' | 'webflowUrls'
+  >,
 ): Promise<{ set: SourceSet; inv: MediaInventory }> {
   const set = buildSourceSet(opts.contentDir, opts.liveDir)
+  const codeDir = opts.codeDir ?? join(dirname(opts.publicDir), 'src')
   const inv = await inventory({
     publicDir: opts.publicDir,
+    ...(existsSync(codeDir) ? { codeDir } : {}),
     ...(opts.livePublicDir ? { livePublicDir: opts.livePublicDir } : {}),
     ...(opts.builtDir ? { builtDir: opts.builtDir } : {}),
     webflowIds: manifestMediaIds(opts.contentDir),

@@ -3,7 +3,10 @@
 // paths (aliases) it answers today, its alt text, and the derivatives www/image-variants.ts draws for it (webp
 // variants at its widths, the recompressed fallback, the og crop), read from a built site so the bytes are those the
 // site serves. Which media each content variant exposes is read from the variant itself: every site path under
-// /media/ or /files/ in its fields, rich text and embedded HTML.
+// /media/ or /files/ in its fields, rich text and embedded HTML. A file the site's own code names (a component, a
+// stylesheet or raw HTML of www/src, such as the customer logos of /crm) is shown by every build whatever is published,
+// so it is a standalone file, public without a revision. With a built site, every media path its pages and stylesheets
+// name must be public by one of the two, or the import reports it: the Worker would answer it 404.
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { extname, join, relative, sep } from 'node:path'
 import { imageMetadata } from 'astro/assets/utils'
@@ -14,6 +17,11 @@ import { canonical, sha256, type SourceEntry } from './import-source.ts'
 
 /** The R2 key of a byte version: its SHA-256, so the same bytes always have one key and a key never changes. */
 export const r2Key = (digest: string): string => `sha256/${digest}`
+
+/** The files of the site's code that may name a media path as text. */
+const CODE_FILE = /\.(?:astro|ts|tsx|js|css|txt|html|md|mdx|json|ya?ml|svg)$/i
+/** A media path written as a pattern or a template (`/media/pages/*.svg`, `/media/${x}`), not an address. */
+const NOT_AN_ADDRESS = /[*${}]/
 
 /** Content types by extension; a file of another extension is reported, not uploaded. */
 export const CONTENT_TYPES: Readonly<Record<string, string>> = {
@@ -65,7 +73,7 @@ export interface MediaVersion {
   alt?: string
   originalUrl: string
   webflowUrl?: string
-  /** Under /files/: a file of the site itself, public without a revision. */
+  /** Under /files/, or named by the site's code: a file of the site itself, public without a revision. */
   standalone: boolean
   derivatives: Derivative[]
 }
@@ -74,6 +82,8 @@ export interface MediaProblem {
   item: string
   kind: 'unmapped' | 'skipped'
   why: string
+  /** Found by builtMediaProblems: a built page names a media path the Worker would not serve. */
+  built?: true
 }
 
 export interface MediaInventory {
@@ -150,11 +160,27 @@ export interface InventoryOptions {
   /** Webflow file id to its CDN address, from the assets of an export. */
   webflowUrls?: ReadonlyMap<string, string>
   entries: readonly SourceEntry[]
+  /** The site's code (www/src): a media file it names is standalone (codeMediaPaths). */
+  codeDir?: string
+}
+
+/** Every media path the text files under `dir` name as an address, as written, sorted. */
+export function codeMediaPaths(dir: string): string[] {
+  const out = new Set<string>()
+  for (const f of walk(dir)) {
+    if (!CODE_FILE.test(f)) continue
+    for (const m of readFileSync(f, 'utf8').matchAll(MEDIA_PATH)) if (!NOT_AN_ADDRESS.test(m[0])) out.add(m[0])
+  }
+  return [...out].sort(cmp)
 }
 
 /** Every original with its derivatives, and every reference of the content to a file that is not there. */
 export async function inventory(opts: InventoryOptions): Promise<MediaInventory> {
   const problems: MediaProblem[] = []
+  // what the code names, decoded to the file: a prefix or a typo names no file and is left to the built pages' check
+  const byCode = new Set(
+    (opts.codeDir ? codeMediaPaths(opts.codeDir) : []).map((p) => decodePath(p)).filter((p) => p !== undefined),
+  )
   const alts = altTexts(opts.entries)
   const versions: MediaVersion[] = []
   const listed = (dir: string): string[] =>
@@ -208,7 +234,7 @@ export async function inventory(opts: InventoryOptions): Promise<MediaInventory>
       ...(alt ? { alt } : {}),
       originalUrl: webflowUrl ?? alias,
       ...(webflowUrl ? { webflowUrl } : {}),
-      standalone: rel.startsWith('files/'),
+      standalone: rel.startsWith('files/') || byCode.has(path),
       derivatives: opts.builtDir ? await derivativesOf(opts.builtDir, path, bytes, dims) : [],
     })
   }
@@ -227,7 +253,64 @@ export async function inventory(opts: InventoryOptions): Promise<MediaInventory>
       for (const m of canonical(v.data).matchAll(WEBFLOW_CDN))
         problems.push({ item: e.path, kind: 'unmapped', why: `${m[0]} is a Webflow CDN address, not in R2` })
     }
+  const inv = { versions, byPath, problems }
+  if (opts.builtDir) problems.push(...builtMediaProblems(inv, opts.builtDir, opts.entries))
   return { versions, byPath, problems: dedupe(problems) }
+}
+
+/** A built page's text with the entities around attribute values (an island's JSON props) written out. */
+const unescapeHtml = (text: string): string =>
+  text
+    .replace(/&(?:quot|#34|#x22);/gi, '"')
+    .replace(/&(?:apos|#39|#x27);/gi, "'")
+    .replace(/&(?:lt|#60);/gi, '<')
+    .replace(/&(?:gt|#62);/gi, '>')
+    .replace(/&amp;/gi, '&')
+
+/** The built pages and stylesheets of a site (dist-www): the HTML files and the CSS files. */
+const BUILT_FILE = /\.(?:html|css)$/i
+
+/**
+ * Every media path the built pages and stylesheets of `builtDir` name that the Worker would not serve: one that names
+ * no original or derivative of the inventory, or one whose version is neither standalone nor exposed by the live
+ * variant of an entry. The Worker serves a media path only on one of those two grants (src/worker/media-d1.ts).
+ */
+export function builtMediaProblems(
+  inv: Pick<MediaInventory, 'versions' | 'byPath'>,
+  builtDir: string,
+  entries: readonly SourceEntry[],
+): MediaProblem[] {
+  const byDerivative = new Map<string, MediaVersion>()
+  for (const v of inv.versions)
+    for (const d of v.derivatives) {
+      byDerivative.set(d.path, v)
+      const decoded = decodePath(d.path)
+      if (decoded) byDerivative.set(decoded, v)
+    }
+  const live = new Set<string>()
+  for (const e of entries) if (e.live) for (const v of versionsOf(inv as MediaInventory, e.live)) live.add(v.id)
+  const problems: MediaProblem[] = []
+  for (const f of walk(builtDir)
+    .filter((f) => BUILT_FILE.test(f))
+    .sort(cmp)) {
+    const page = `/${relative(builtDir, f).split(sep).join('/')}`
+    for (const m of unescapeHtml(readFileSync(f, 'utf8')).matchAll(MEDIA_PATH)) {
+      const p = m[0]
+      if (NOT_AN_ADDRESS.test(p)) continue
+      const decoded = decodePath(p) ?? p
+      const v = inv.byPath.get(p) ?? inv.byPath.get(decoded) ?? byDerivative.get(p) ?? byDerivative.get(decoded)
+      if (!v)
+        problems.push({ item: page, kind: 'unmapped', why: `${p} names no media file of the inventory`, built: true })
+      else if (!v.standalone && !live.has(v.id))
+        problems.push({
+          item: page,
+          kind: 'unmapped',
+          why: `${p} is neither standalone nor exposed by a published entry: the Worker answers it 404`,
+          built: true,
+        })
+    }
+  }
+  return problems
 }
 
 function dedupe(ps: MediaProblem[]): MediaProblem[] {
