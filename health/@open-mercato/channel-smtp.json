@@ -1,7 +1,7 @@
 {
   "locator": "npm:@open-mercato/channel-smtp",
   "version": "0.10.1",
-  "computedAt": "2026-11-30T08:34:53Z",
+  "computedAt": "2026-11-30T12:20:14Z",
   "identity": {
     "type": "official",
     "typeReason": "Scope @open-mercato.",
@@ -93,7 +93,7 @@
     {
       "id": "VER-1",
       "pass": false,
-      "detail": "Not yet tested in a new app on 0.10."
+      "detail": "Not yet tested in a new app on 0.10. In isolation (empty preset): broken at add on 30 Nov."
     },
     {
       "id": "VER-2",
@@ -124,7 +124,7 @@
       "reasons": [
         {
           "code": "NOT_VERIFIED",
-          "text": "Not yet tested in a new app on 0.10."
+          "text": "Not yet tested in a new app on 0.10. In isolation (empty preset): broken at add on 30 Nov."
         },
         {
           "code": "IN_PRESET",

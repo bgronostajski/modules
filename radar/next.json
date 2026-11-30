@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-30T08:34:52.741Z",
+  "generatedAt": "2026-11-30T12:20:14.023Z",
   "next": "0.11.1-develop.8784.1.e9d95a72f5",
   "base": "0.10.1",
-  "summary": "15 of 16 modules outside the @open-mercato scope use APIs that changed since 0.10.1. 12 break statically. Receipts on next: 0 verified, 0 broken.",
+  "summary": "15 of 16 modules outside the @open-mercato scope use APIs that changed since 0.10.1. 12 break statically. Receipts on next: 2 verified, 4 broken.",
   "changedApis": [
     {
       "symbol": "@open-mercato/shared/lib/di/container#createRequestContainer",
@@ -923,8 +923,8 @@
     }
   ],
   "receiptsOnNext": {
-    "verified": 0,
-    "broken": 0
+    "verified": 2,
+    "broken": 4
   },
   "sameFailure": [],
   "loadBearing": [
