@@ -306,41 +306,41 @@ export interface RunAssets {
 export const ROUTE_CACHE_SIZE = 32
 
 /**
- * The loader over a source. Resources are immutable, so each is read and parsed once. The shared sets and the manifest
- * are kept for the life of the loader; the resources of routes are kept for the `routeCacheSize` most recently read,
- * so a Worker isolate that serves every page does not hold the whole catalog. A miss or a failed read is not kept: a
- * resource that `emit` writes later (`astro dev` started before the first emit) is found on the next request.
+ * The loader over a source. Resources are immutable, so each is read and parsed once, and the loader keeps the
+ * parsed value: the shared sets and the manifest for the life of the loader, the resources of routes for the
+ * `routeCacheSize` most recently read, so a Worker isolate that serves every page does not hold the whole catalog.
+ * It keeps values, never a read in flight: in a Worker one loader serves every request of the isolate, and workerd
+ * refuses a request the I/O of another, so two requests that miss the same resource at once each read it. A miss or a
+ * failed read is not kept: a resource that `emit` writes later (`astro dev` started before the first emit) is found
+ * on the next request.
  */
 export function createRunAssets(
   source: RunAssetSource,
   { routeCacheSize = ROUTE_CACHE_SIZE }: { routeCacheSize?: number } = {},
 ): RunAssets {
-  const kept = new Map<string, Promise<unknown>>()
-  const recent = new Map<string, Promise<unknown>>()
-  const read = <T>(key: string): Promise<T | null> => {
+  const kept = new Map<string, unknown>()
+  const recent = new Map<string, unknown>()
+  const read = async <T>(key: string): Promise<T | null> => {
     const cache = key.startsWith('route/') ? recent : kept
-    let hit = cache.get(key)
-    if (hit) {
+    if (cache.has(key)) {
+      const hit = cache.get(key)
       if (cache === recent) {
         // most recent last
         recent.delete(key)
         recent.set(key, hit)
       }
-    } else {
-      const reading = source.read(key).then((text) => (text === null ? null : (JSON.parse(text) as unknown)))
-      const forget = (): void => {
-        if (cache.get(key) === reading) cache.delete(key)
-      }
-      reading.then((v) => (v === null ? forget() : undefined), forget)
-      hit = reading
-      cache.set(key, hit)
-      if (cache === recent)
-        for (const oldest of recent.keys()) {
-          if (recent.size <= routeCacheSize) break
-          recent.delete(oldest)
-        }
+      return hit as T
     }
-    return hit as Promise<T | null>
+    const text = await source.read(key)
+    if (text === null) return null
+    const value = JSON.parse(text) as unknown
+    cache.set(key, value)
+    if (cache === recent)
+      for (const oldest of recent.keys()) {
+        if (recent.size <= routeCacheSize) break
+        recent.delete(oldest)
+      }
+    return value as T
   }
   const shared = async <K extends keyof RunShared>(name: K): Promise<RunShared[K] | null> =>
     read<RunShared[K]>(runSharedKey(name) as string)
@@ -349,37 +349,31 @@ export function createRunAssets(
     if (v === null) throw new RunDataMissing(`Run data resource data/${name} is missing. Run yarn om emit first.`)
     return v
   }
-  let all: Promise<RunData> | null = null
+  let all: RunData | null = null
   const route = async <R extends RunRoute>(name: R, param?: string): Promise<RunRoutes[R] | null> => {
     const key = runRouteKey(name, param)
     return key === null ? null : read<RunRoutes[R]>(key)
   }
   return {
-    data: () => {
+    data: async () => {
       if (all) return all
-      const loading = (async (): Promise<RunData> => {
-        const [meta, modules, builtIn, compat, changes, hive, plans, receipts, schedule, radar, surface, templates] =
-          await Promise.all([
-            required('site'),
-            required('modules'),
-            required('built-in'),
-            required('compat'),
-            required('changes'),
-            required('hive'),
-            required('plans'),
-            required('receipts'),
-            required('schedule'),
-            shared('radar'),
-            shared('surface'),
-            shared('templates'),
-          ])
-        return { meta, modules, builtIn, compat, changes, radar, surface, hive, plans, receipts, templates, schedule }
-      })()
-      loading.catch(() => {
-        if (all === loading) all = null
-      })
-      all = loading
-      return loading
+      const [meta, modules, builtIn, compat, changes, hive, plans, receipts, schedule, radar, surface, templates] =
+        await Promise.all([
+          required('site'),
+          required('modules'),
+          required('built-in'),
+          required('compat'),
+          required('changes'),
+          required('hive'),
+          required('plans'),
+          required('receipts'),
+          required('schedule'),
+          shared('radar'),
+          shared('surface'),
+          shared('templates'),
+        ])
+      all = { meta, modules, builtIn, compat, changes, radar, surface, hive, plans, receipts, templates, schedule }
+      return all
     },
     shared,
     requireShared: required,
