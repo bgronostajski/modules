@@ -1,6 +1,6 @@
 {
   "locator": "npm:@freighttech/ui",
-  "checkedAt": "2026-11-23T14:41:33Z",
+  "checkedAt": "2026-11-30T15:29:34Z",
   "firstSeenAt": "2026-10-23T02:34:30Z",
   "npm": {
     "name": "@freighttech/ui",
@@ -66,7 +66,7 @@
     "repo": "FreightTech/open-mercato-modules",
     "redirectedFrom": null,
     "archived": false,
-    "pushedAt": "2026-11-21T19:11:30Z",
+    "pushedAt": "2026-11-25T11:06:27Z",
     "defaultBranch": "main",
     "stars": 2,
     "license": "MIT",
@@ -108,6 +108,6 @@
   "advisories": [],
   "type": "community",
   "typeReason": "No repository; npm scope @freighttech is listed in policy/community.yml.",
-  "downloads30d": 176,
+  "downloads30d": 182,
   "errors": []
 }

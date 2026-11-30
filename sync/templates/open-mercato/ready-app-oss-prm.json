@@ -1,6 +1,6 @@
 {
   "github": "open-mercato/ready-app-oss-prm",
-  "checkedAt": "2026-11-23T14:43:26Z",
+  "checkedAt": "2026-11-30T15:31:53Z",
   "firstSeenAt": "2026-11-04T22:26:59Z",
   "repo": {
     "fullName": "open-mercato/ready-app-oss-prm",
@@ -18,7 +18,7 @@
     "ref": "main",
     "kind": "default branch",
     "sha": "fee310a608fdb483fad978594b68adc590f25324",
-    "syncedAt": "2026-11-23T14:43:26Z"
+    "syncedAt": "2026-11-30T15:31:53Z"
   },
   "errors": []
 }

@@ -1,6 +1,6 @@
 {
   "github": "wojciechszyjka/mercato-crm-template",
-  "checkedAt": "2026-11-23T14:43:26Z",
+  "checkedAt": "2026-11-30T15:31:53Z",
   "firstSeenAt": "2026-11-15T19:28:26Z",
   "repo": {
     "fullName": "wojciechszyjka/mercato-crm-template",
@@ -21,7 +21,7 @@
     "ref": "main",
     "kind": "default branch",
     "sha": "6db226b69fb36a186d3801b7396ab603fdaef15c",
-    "syncedAt": "2026-11-23T14:43:26Z"
+    "syncedAt": "2026-11-30T15:31:53Z"
   },
   "errors": []
 }

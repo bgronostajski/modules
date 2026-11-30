@@ -1,7 +1,7 @@
 {
   "locator": "npm:@northbound-run/channel-cloudflare-email",
   "version": "0.2.0",
-  "computedAt": "2026-11-30T08:34:53Z",
+  "computedAt": "2026-11-30T15:31:56Z",
   "identity": {
     "type": "3rd-party",
     "typeReason": "Owner Northbound-Run is not a public member of open-mercato and not in policy/community.yml.",

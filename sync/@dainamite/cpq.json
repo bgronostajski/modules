@@ -1,6 +1,6 @@
 {
   "locator": "npm:@dainamite/cpq",
-  "checkedAt": "2026-11-26T21:39:20Z",
+  "checkedAt": "2026-11-30T15:29:34Z",
   "firstSeenAt": "2026-10-23T02:34:30Z",
   "npm": {
     "name": "@dainamite/cpq",
@@ -52,7 +52,7 @@
     "repo": "dainamite-technologies/dainamite-core",
     "redirectedFrom": null,
     "archived": false,
-    "pushedAt": "2026-11-26T21:02:45Z",
+    "pushedAt": "2026-11-28T13:58:08Z",
     "defaultBranch": "main",
     "stars": 1,
     "license": "MIT",
@@ -206,6 +206,6 @@
   "advisories": [],
   "type": "3rd-party",
   "typeReason": "Owner dainamite-technologies is not a public member of open-mercato and not in policy/community.yml.",
-  "downloads30d": 1655,
+  "downloads30d": 1918,
   "errors": []
 }

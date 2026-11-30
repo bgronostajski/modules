@@ -1,12 +1,13 @@
 {
-  "at": "2026-11-30T08:33:23Z",
+  "at": "2026-11-30T15:29:34Z",
   "listed": 39,
   "missing": [
     "@open-mercato/cache-provider-jsonfile",
     "@open-mercato/cache-provider-kit",
     "@open-mercato/cache-provider-memory",
     "@open-mercato/cache-provider-redis-legacy",
-    "@open-mercato/cache-provider-sqlite"
+    "@open-mercato/cache-provider-sqlite",
+    "@open-mercato/upgrade-actions"
   ],
   "packages": [
     "@open-mercato/ai-assistant",
@@ -44,6 +45,7 @@
     "@open-mercato/sync-akeneo",
     "@open-mercato/telemetry",
     "@open-mercato/tillio",
+    "@open-mercato/upgrade-actions",
     "@open-mercato/web-research",
     "@open-mercato/web-research-browser",
     "@open-mercato/web-research-exa",

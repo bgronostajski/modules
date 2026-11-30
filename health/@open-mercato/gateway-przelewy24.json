@@ -1,7 +1,7 @@
 {
   "locator": "npm:@open-mercato/gateway-przelewy24",
   "version": "0.4.6-canary-5eb138494e",
-  "computedAt": "2026-11-26T21:41:20Z",
+  "computedAt": "2026-11-30T15:31:56Z",
   "identity": {
     "type": "official",
     "typeReason": "Scope @open-mercato.",
