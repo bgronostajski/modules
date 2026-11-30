@@ -218,7 +218,8 @@ export function readmeBlocks(text: string, topLevel = 3): string[] {
       i++
       while (i < lines.length && !(lines[i] ?? '').trimStart().startsWith(fence[1]!)) body.push(lines[i++] ?? '')
       while (body.length && !body[body.length - 1]!.trim()) body.pop()
-      out.push(`<pre><code>${escapeHtml(body.join('\n'))}</code></pre>`)
+      // scrolls sideways at phone width (.md pre): a keyboard stop, unnamed as Shiki writes it (a pre is generic)
+      out.push(`<pre tabindex="0"><code>${escapeHtml(body.join('\n'))}</code></pre>`)
       continue
     }
     if (!line.trim()) {
@@ -245,8 +246,10 @@ export function readmeBlocks(text: string, topLevel = 3): string[] {
       i += 2
       while (i < lines.length && /^\s*\|/.test(lines[i] ?? '')) rows.push(cells(lines[i++] ?? ''))
       i--
+      // scrolls sideways (.md-table): the div takes the focus (axe scrollable-region-focusable) without a landmark
+      // role, since a README with several tables would list several regions of one name (axe landmark-unique)
       out.push(
-        `<div class="md-table"><table><thead><tr>${head.map((c) => `<th>${readmeInline(c)}</th>`).join('')}</tr></thead><tbody>${rows
+        `<div class="md-table" tabindex="0"><table><thead><tr>${head.map((c) => `<th>${readmeInline(c)}</th>`).join('')}</tr></thead><tbody>${rows
           .map((r) => `<tr>${r.map((c) => `<td>${readmeInline(c)}</td>`).join('')}</tr>`)
           .join('')}</tbody></table></div>`,
       )

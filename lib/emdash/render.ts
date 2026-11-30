@@ -19,7 +19,8 @@ export interface RenderOptions {
   warn?: (message: string) => void
   /**
    * The HTML of a code block, as the site's highlighter writes it (www/src/lib/code-html.ts), or undefined for the
-   * plain `<pre><code>` below. The code reaches it as text; it escapes what it writes.
+   * plain `<pre tabindex="0"><code>` below (a keyboard stop where Shiki puts one). The code reaches it as text; it
+   * escapes what it writes.
    */
   code?: (code: string, language: string | undefined) => string | undefined
 }
@@ -233,7 +234,7 @@ export function renderPortableText(value: unknown, o: RenderOptions): string {
       case 'code':
         out.push(
           o.code?.(b.code, b.language) ??
-            `<pre${b.language ? ` data-language="${escapeAttr(b.language)}"` : ''}><code>${escapeText(b.code)}\n</code></pre>`,
+            `<pre tabindex="0"${b.language ? ` data-language="${escapeAttr(b.language)}"` : ''}><code>${escapeText(b.code)}\n</code></pre>`,
         )
         break
       case 'table': {

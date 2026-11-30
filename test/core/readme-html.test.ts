@@ -34,7 +34,7 @@ describe('readmeHtml', () => {
 
   test('fenced code is escaped, and an unclosed fence at the end of a cut excerpt is closed', () => {
     const html = readmeHtml('```bash\nyarn add <pkg> && echo "**x**"\n')
-    expect(html).toBe('<pre><code>yarn add &lt;pkg&gt; &amp;&amp; echo &#34;**x**&#34;</code></pre>')
+    expect(html).toBe('<pre tabindex="0"><code>yarn add &lt;pkg&gt; &amp;&amp; echo &#34;**x**&#34;</code></pre>')
   })
 
   test('inline code, bold, italic and https links; other links keep their text', () => {
