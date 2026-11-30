@@ -123,6 +123,10 @@ describe('every workflow in .github/workflows', () => {
     }
   })
 
+  it('calls yarn without -s: Yarn 4 refuses the option (found by the dry run of release.yml)', () => {
+    for (const f of files) expect(runText(wf(f)), f).not.toMatch(/\byarn -s\b/)
+  })
+
   it('never puts event data into a run script (script injection); it goes through env', () => {
     for (const f of files)
       for (const s of steps(wf(f)))
@@ -338,7 +342,7 @@ describe('the WP10 workflows (spec 5.1 table, 5.2 steps)', () => {
     // the build and its checks run whether or not the run releases: the dry run of the release logic
     for (const x of b.slice(0, 9)) expect(x.if, x.name).toBeUndefined()
     const settings = b.find((x) => x.name === 'Check release settings')!
-    expect(settings.run).toContain('yarn -s om release settings')
+    expect(settings.run).toContain('yarn om release settings')
     // variables only: the build job never names a secret
     expect(JSON.stringify(build)).not.toMatch(/secrets\./)
     expect(Object.keys(settings.env ?? {})).toEqual([
@@ -359,14 +363,14 @@ describe('the WP10 workflows (spec 5.1 table, 5.2 steps)', () => {
     expect(run).toContain('git worktree add --detach .data origin/data')
     expect(run).toContain('::error::Cannot read the data branch; not releasing.')
     expect(run).toContain('yarn wrangler deploy --dry-run --config dist-worker/server/wrangler.json')
-    expect(run).toContain('yarn -s om release limits --dist dist-worker')
+    expect(run).toContain('yarn om release limits --dist dist-worker')
     expect(run).toContain('cp -R dist-worker "$RUNNER_TEMP/release-build"')
     // the WP11 harness, browser checks left to the owner, judged by the gate
     const harness = b.find((x) => x.name === 'Run the harness')!.run ?? ''
     expect(harness).toContain(
       'node scripts/worker-harness.ts --no-browser --data .data --out out/worker-harness || code=$?',
     )
-    expect(harness).toContain('yarn -s om release gate --report out/worker-harness/report.json --exit "$code"')
+    expect(harness).toContain('yarn om release gate --report out/worker-harness/report.json --exit "$code"')
     expect(b.find((x) => x.name === 'Upload harness report')?.if).toBe('${{ always() }}')
     const upload = b.find((x) => x.name === 'Upload the Worker')!
     expect(upload.if).toBe("${{ steps.settings.outputs.release == 'true' }}")
@@ -402,7 +406,7 @@ describe('the WP10 workflows (spec 5.1 table, 5.2 steps)', () => {
       ref: '${{ needs.build.outputs.commit }}',
       'persist-credentials': false,
     })
-    expect(r.find((x) => x.name === 'Check secrets')?.run).toBe('yarn -s om release settings --secrets --require')
+    expect(r.find((x) => x.name === 'Check secrets')?.run).toBe('yarn om release settings --secrets --require')
     expect(r.find((x) => x.name === 'Download the Worker')?.with).toEqual({ name: 'worker', path: 'dist-worker' })
     // never a second build in the release job
     const run = r.map((x) => x.run ?? '').join('\n')

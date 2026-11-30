@@ -53,8 +53,8 @@ if [ "$1" = build:worker ]; then
   echo '{"name":"open-mercato-site","workers_dev":false,"preview_urls":false,"vars":{},"kv_namespaces":[{"binding":"SESSION","id":"0"}],"r2_buckets":[{"binding":"MEDIA","bucket_name":"local"}],"d1_databases":[{"binding":"DB","database_name":"local","database_id":"0","migrations_dir":"../../lib/emdash/migrations"}]}' > dist-worker/server/wrangler.json
   exit 0
 fi
-# yarn -s om release: the real command (lib/ is linked into the work tree)
-if [ "$1" = -s ] && [ "$2" = om ] && [ "$3" = release ]; then shift 2; exec node lib/cli.ts "$@"; fi
+# yarn om release: the real command (lib/ is linked into the work tree)
+if [ "$1" = om ] && [ "$2" = release ]; then shift 1; exec node lib/cli.ts "$@"; fi
 # the wrangler calls are recorded; the dry run prints the sizes, a deploy its version
 if [ "$1" = wrangler ]; then
   case "$2 $3" in
