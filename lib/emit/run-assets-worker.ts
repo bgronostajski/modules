@@ -63,9 +63,18 @@ export function workerRunDataSource(env: { ASSETS: AssetFetcher; RUN_DATA_LOG?: 
 }
 
 /**
- * The answer of a Run route to a key that is not valid or names nothing this build has: a true 404, never stored. Plain
- * text, as the other 404s of the Worker (src/route-policy.ts): importing the 404 page into the route would put its
- * styles into every page of the route. The router adds the headers of a 404 (src/worker/headers.ts).
+ * The route a Run catalog page (/run/m, /run/t, /run/r, /run/c, /run/built-in) rewrites to when its key is not valid or
+ * names nothing this build has: Run's own 404 page (src/pages/run-not-found.astro), status 404 and noindex, as the
+ * Pages asset server answered every missing address under /run with Run's 404.html, whatever its extension (a missing
+ * `/run/m/<x>.json` or `.md` too). A rewrite renders that route with its own styles, so nothing of the 404 page is
+ * imported into the catalog routes. The router adds the headers of a 404, `no-store` among them
+ * (src/worker/headers.ts).
+ */
+export const RUN_NOT_FOUND_PAGE = '/run-not-found'
+
+/**
+ * The answer of a Run resource that is not a page (the Run sitemap) when the build lacks its data: a true 404, never
+ * stored, in plain text. A reader's missing address gets RUN_NOT_FOUND_PAGE instead.
  */
 export function runNotFound(): Response {
   return new Response('Not found', {

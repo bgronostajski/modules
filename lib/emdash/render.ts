@@ -242,7 +242,7 @@ export function renderPortableText(value: unknown, o: RenderOptions): string {
         const cell = (tag: string, c: PtTableCell) =>
           `<${tag}${c.textAlign ? ` style="text-align:${c.textAlign}"` : ''}>${inline(smartSpans(c.content), c.markDefs, o)}</${tag}>`
         out.push(
-          '<div class="prose-table" role="region" aria-label="Table" tabindex="0"><table>\n<thead>\n<tr>\n' +
+          '<div class="prose-table" tabindex="0"><table>\n<thead>\n<tr>\n' +
             (head?.cells.map((c) => cell('th', c)).join('\n') ?? '') +
             '\n</tr>\n</thead>\n' +
             (body.length > 0
