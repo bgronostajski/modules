@@ -3,7 +3,7 @@
 // hosted screenshots, and the counts the site reads. Pure: load.ts reads the entries and the data branch. Every number
 // comes from data (rule 8). Module files are not touched.
 import { linesBehind } from '../templates/facts.ts'
-import { APP_FROM, builtOn, DEFAULT_FROM } from '../core/template-facts.ts'
+import { APP_FROM, builtOn, DEFAULT_FROM, TEMPLATE_OPTION_SINCE } from '../core/template-facts.ts'
 import { isHostedScreenshot } from '../schema/descriptor.ts'
 import type { TemplateFacts, TemplateSyncRecord } from '../schema/data/templates.ts'
 import type {
@@ -313,7 +313,13 @@ export function templateCard(t: TemplateDetail, site: string): string {
   out.push('## Create an app')
   out.push('')
   if (e.status === 'hold') out.push(`On hold, so there is no create command. Reason: ${e.reason ?? 'none given'}`)
-  else out.push(`Planned and not released yet: \`npx create-mercato-app my-app --template ${e.slug ?? e.github}\`.`)
+  else {
+    out.push(
+      `Available from create-mercato-app ${TEMPLATE_OPTION_SINCE}: \`npx create-mercato-app my-app --template ${e.slug ?? e.github}\`. Not verified yet.`,
+    )
+    out.push('')
+    out.push('`--agents` cannot be combined with `--template`. In the new app, run `yarn install` before `yarn setup`.')
+  }
   out.push('')
   out.push('## When to use')
   out.push('')

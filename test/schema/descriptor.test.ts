@@ -60,6 +60,34 @@ describe('Descriptor (spec 4.3)', () => {
     } else expect(issues.map((i) => i.message).join('\n')).toContain(m![2]!.trim())
   })
 
+  describe('installAlso (issue P4)', () => {
+    const base = {
+      npm: '@acme/x',
+      category: 'devtools',
+      summary: 'A valid summary that is long enough.',
+      whenToUse: 'Use when a test needs a descriptor with an optional peer.',
+    }
+    const item = { npm: 'pg-boss', range: '^12', reason: 'The pgboss transport needs it.' }
+    const ok = (installAlso: unknown) => Descriptor.safeParse({ ...base, installAlso }).success
+
+    it('accepts a caret, tilde or exact version', () => {
+      expect(ok([item])).toBe(true)
+      expect(ok([{ ...item, range: '~12.1' }])).toBe(true)
+      expect(ok([{ ...item, range: '12.1.0' }])).toBe(true)
+    })
+
+    it('rejects a range that is not shell-safe, a bad name, too many items, an unknown key, itself and twice', () => {
+      expect(ok([{ ...item, range: '>=12 <13' }])).toBe(false)
+      expect(ok([{ ...item, range: '>=12' }])).toBe(false)
+      expect(ok([{ ...item, range: '^12 || ^13' }])).toBe(false)
+      expect(ok([{ ...item, npm: 'Not A Name' }])).toBe(false)
+      expect(ok(Array.from({ length: 6 }, (_, i) => ({ ...item, npm: `pkg-${i}` })))).toBe(false)
+      expect(ok([{ ...item, extra: 1 }])).toBe(false)
+      expect(ok([{ ...item, npm: '@acme/x' }])).toBe(false)
+      expect(ok([item, item])).toBe(false)
+    })
+  })
+
   it('rejects unknown fields instead of dropping them', () => {
     const r = Descriptor.safeParse({
       npm: '@acme/x',

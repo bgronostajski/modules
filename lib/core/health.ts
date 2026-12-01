@@ -27,6 +27,7 @@ import {
   type NewerBreak,
   recommendedVersions,
   shippedVersion,
+  staleOnLine,
   versionStatus,
   type LineInfo,
   type PresetMap,
@@ -92,6 +93,11 @@ export interface HealthInput {
    * ships there; null when the catalog has no such facts (the develop snapshot on next). `presetBackendRoutes`.
    */
   backendRoutesOf?: (from: string, moduleId: string, line: LineInfo) => readonly string[] | null
+  /**
+   * The current classic baseline per line (modules.json lines[].baseline, P8): a pass from before the line's baseline
+   * went red is not current, so the line's verdict becomes the baseline's. Absent: no line gate.
+   */
+  lineBaselines?: Readonly<Record<string, CellSummary | null | undefined>>
   now: string
 }
 
@@ -360,6 +366,36 @@ export function evaluateEntry(i: HealthInput): Evaluation {
     const b = newerBreak(cells[l.key], lastReceipt(main, l.key))
     if (b) newerBreaks[l.key] = b
   }
+  // a pass from before the line's classic baseline went red (P8): nothing judged the module since, so neither its status
+  // nor its cell may say verified; both take the red baseline (keeping the cell's moduleVersion, so judgeLine still
+  // reads it as this version's cell), and the strip, /compat, the .md and check_compat agree with verifiedOn
+  for (const l of i.lines) {
+    const s = installStatus[l.key]
+    const b = i.lineBaselines?.[l.key]
+    if (!s || s.status !== 'verified' || !b || !staleOnLine(s.at, b)) continue
+    installStatus[l.key] = {
+      ...s,
+      status: b.status,
+      step: b.step,
+      since: b.since ?? s.since,
+      at: (b.at ?? s.at).slice(0, 10),
+      receipt: b.receipt ?? s.receipt,
+      confirmed: true,
+    }
+    const c = cells[l.key]
+    if (c)
+      cells[l.key] = {
+        ...c,
+        status: b.status,
+        step: b.step,
+        omVersion: b.omVersion,
+        at: b.at,
+        receipt: b.receipt,
+        since: b.since,
+        precheck: null,
+        patches: b.patches,
+      }
+  }
   // the signal `in isolation`: the last empty-preset receipt of the version such an app has (the version it ships where
   // the empty preset registers the package, else the one a fresh app installs), else the last one, with what its failed
   // step found (events: GET /api/events needs workflows.view, which the empty preset has off)
@@ -426,11 +462,16 @@ export function evaluateEntry(i: HealthInput): Evaluation {
     }
   const previewOnly = !!n && !n.latestStable && !!n.preview
   const receipt: Record<string, CellStatus> = {}
+  // the CURRENT status of the version each line is judged on (P8): `recommended` is the D46 install pin, the highest
+  // version ever verified, not a verdict about now, so a later harness-red night takes the line out of verifiedOn
   for (const l of i.lines) {
     if (!moduleKind || (previewOnly && l.source !== 'develop')) receipt[l.key] = 'skipped'
-    else if (recommended[l.key]) receipt[l.key] = 'verified'
     else receipt[l.key] = installStatus[l.key]?.status ?? 'untested'
   }
+  // maintenance keeps reading history (ever verified on a line), so one red night never turns an entry stale
+  const everVerified: Record<string, CellStatus> = Object.fromEntries(
+    i.lines.map((l) => [l.key, recommended[l.key] && receipt[l.key] !== 'skipped' ? 'verified' : receipt[l.key]!]),
+  )
   const fit: Record<string, Signals['fit'][string]> = {}
   for (const l of i.lines) fit[l.key] = lineFit[l.key]?.status ?? 'unknown'
 
@@ -448,7 +489,9 @@ export function evaluateEntry(i: HealthInput): Evaluation {
       .map((l) => l.key),
     i.lines,
   )
-  // reading order, as the strip and the sentences (review r8): `0.8, 0.9, next`
+  // reading order, as the strip and the sentences (review r8): `0.8, 0.9, next`. The single derivation of
+  // compat.verifiedOn (P8): the banner, the .md, llms, raw, picker, hive, MCP, the registry, the policy, check_compat and
+  // search all read it, never version.recommended as a verdict
   const verifiedOn = ascendingKeys(
     i.lines.filter((l) => receipt[l.key] === 'verified').map((l) => l.key),
     i.lines,
@@ -460,7 +503,7 @@ export function evaluateEntry(i: HealthInput): Evaluation {
     anatomy: anatomySignal(i.facts, enterprise),
     supplyChain: supplyChainSignal(i.sync, d, i.now),
     hygiene: hygieneSignal(findings),
-    maintenance: maintenanceSignal(i.sync, receipt, i.lines, i.now),
+    maintenance: maintenanceSignal(i.sync, everVerified, i.lines, i.now),
     declaredVsObserved: declaredVsObservedSignal(builtForLines, verifiedOn, i.facts, d, {
       peers: !declared ? 'unread' : declared.kind === 'missing' ? 'none' : 'range',
       installed: moduleKind,

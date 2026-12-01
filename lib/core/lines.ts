@@ -459,11 +459,35 @@ export interface VersionStatus {
   confirmed: boolean
 }
 
+const judgedReceipt = (r: Receipt): boolean => r.result.status === 'verified' || r.result.status === 'broken'
+
 /**
- * Status of a version on a line from its realistic receipts: the last receipt when it judged the module
- * (verified or broken, also an unconfirmed broken, as `compat.lines[line]` shows it), else the decisive
- * receipt, so harness-red, infra-error or a quarantine entry after a confirmed broken keep it broken
- * (spec 5.3, 6.5). Null when the version has no realistic receipt on the line.
+ * The receipt of a version's CURRENT status on a line (P8, verified is a claim about now): the last realistic receipt
+ * when it judged the module (verified or broken, also an unconfirmed broken), else, after a confirmed break, that
+ * break (harness-red, infra-error or a held-back install keep it broken, spec 5.3, 6.5), else the last receipt itself:
+ * a night that judged nothing after a pass makes the line not judged, never an old pass. Null without a receipt.
+ * `decisiveReceipt` stays the D46 install pin (`version.recommended`), which keeps the highest version ever verified.
+ */
+export function currentReceipt(
+  receipts: readonly Receipt[],
+  line: string,
+  version: string | null | undefined,
+): Receipt | null {
+  if (version == null) return null
+  const list = sortReceipts(receipts).filter(
+    (r) => r.om.line === line && r.harness.mode === 'realistic' && r.module?.version === version,
+  )
+  const last = list.at(-1)
+  if (!last) return null
+  if (judgedReceipt(last)) return last
+  const decisive = decisiveReceipt(list, line, version)
+  return decisive?.result.status === 'broken' ? decisive : last
+}
+
+/**
+ * Status of a version on a line from its realistic receipts, the receipt `currentReceipt` picks: verified is a claim
+ * about now, so harness-red, infra-error or a held-back install after a pass makes the line not judged (P8); after a
+ * confirmed break they keep it broken (spec 5.3, 6.5). Null when the version has no realistic receipt on the line.
  */
 export function versionStatus(
   receipts: readonly Receipt[],
@@ -474,10 +498,9 @@ export function versionStatus(
   const list = sortReceipts(receipts).filter(
     (r) => r.om.line === line && r.harness.mode === 'realistic' && r.module?.version === version,
   )
-  const last = list.at(-1)
-  if (!last) return null
-  const judged = (r: Receipt) => r.result.status === 'verified' || r.result.status === 'broken'
-  const pick = judged(last) ? last : (decisiveReceipt(list, line, version) ?? last)
+  const pick = currentReceipt(list, line, version)
+  if (!pick) return null
+  const judged = judgedReceipt
   let since = pick.run.at
   let confirmed = pick.result.status !== 'broken' || pick.transition.confirmed
   for (let i = list.indexOf(pick) - 1; i >= 0; i--) {
@@ -512,6 +535,17 @@ export function precheck(receipts: readonly Receipt[], line: string, version: st
   const last = early.at(-1)
   if (!last) return null
   return last.result.status === 'verified' ? 'pass' : 'fail'
+}
+
+/** States of a line's classic baseline under which nothing was judged (P8). */
+export const RED_LINE: ReadonlySet<CellStatus> = new Set<CellStatus>(['harness-red', 'infra-error'])
+
+/**
+ * A pass from before the line's main baseline went red (P8): no night has judged the module since, so a new app on the
+ * line cannot reproduce it today. `at` and `baseline.since` are compared by day.
+ */
+export function staleOnLine(at: string, baseline: Pick<CellSummary, 'status' | 'since'> | null | undefined): boolean {
+  return !!baseline && RED_LINE.has(baseline.status) && !!baseline.since && at.slice(0, 10) < baseline.since
 }
 
 /** Summary of the last receipt on a line (`IndexEntry.compat.lines[line]`, `/compat`). */

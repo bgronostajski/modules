@@ -27,6 +27,13 @@ export const BuiltInModule = z.object({
     .array(z.string())
     .optional()
     .describe('Lines whose app from the empty preset has the module on too, so no app of the line needs `install`.'),
+  // additive (issue P2/P3): `install` alone fails where the module needs other built-in modules the app has off
+  enableChain: z
+    .record(z.string(), z.object({ classic: z.array(ModuleId).optional(), empty: z.array(ModuleId).optional() }))
+    .optional()
+    .describe(
+      'Per line, the built-in modules to enable for this one in an app from the classic preset (a new app) and from the empty preset, in order, prerequisites first: run `yarn mercato module enable @open-mercato/core --module <id>` for each. Set only where it is more than the module itself; absent line or preset: `install` alone.',
+    ),
   anatomy: AnatomySummary,
   install: z.string(), // "yarn mercato module enable @open-mercato/core --module <id>"
   page: z.string(), // "/built-in/<id>"

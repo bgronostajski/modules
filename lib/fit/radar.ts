@@ -1,7 +1,7 @@
 // Release radar (spec 1.1 pkt 3, 3.7 of K1, 4.6 `Radar`, 7.7 E): what the `next` snapshot does to the modules
 // outside the `@open-mercato` scope. Three layers: static breaks on next, signature drift against latest,
 // receipts on next; plus the load-bearing APIs from the surface. Pure function of the data (no network).
-import { decisiveReceipt, MAIN_PRESET, receiptPreset, sortReceipts } from '../core/lines.ts'
+import { currentReceipt, MAIN_PRESET, receiptPreset, sortReceipts } from '../core/lines.ts'
 import type { FitCell, Radar, Receipt, Step, Surface } from '../schema/index.ts'
 import { symbolKey } from './drift.ts'
 import type { MissingRef } from './static.ts'
@@ -55,10 +55,9 @@ export function latestReceipts(
     // without a named version: the newest version tested on the line
     const version = scope?.versions.get(locator) ?? all.at(-1)?.module?.version
     const list = all.filter((r) => r.module?.version === version)
-    const last = list.at(-1)
-    if (!last) continue
-    const judged = last.result.status === 'verified' || last.result.status === 'broken'
-    out.set(locator, judged ? last : (decisiveReceipt(list, line, version) ?? last))
+    // picked as versionStatus picks it (P8): an old pass under a later night that judged nothing is not current
+    const pick = currentReceipt(list, line, version)
+    if (pick) out.set(locator, pick)
   }
   return out
 }

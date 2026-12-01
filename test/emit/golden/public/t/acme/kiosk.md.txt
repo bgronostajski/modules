@@ -16,7 +16,9 @@ Self-service kiosk app that replaces the default demo login.
 
 ## Create an app
 
-Planned and not released yet: `npx create-mercato-app my-app --template acme/kiosk`.
+Available from create-mercato-app 0.10.1: `npx create-mercato-app my-app --template acme/kiosk`. Not verified yet.
+
+`--agents` cannot be combined with `--template`. In the new app, run `yarn install` before `yarn setup`.
 
 ## When to use
 

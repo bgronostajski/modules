@@ -7,7 +7,7 @@ import { parse as parseYaml } from 'yaml'
 import type { CommandContext } from '../cli.ts'
 import { libraryPeers, withInstalledPeers, type CatalogRef } from '../core/entry.ts'
 import { evaluateEntry, judgedFacts, presetBackendRoutes, type HealthInput } from '../core/health.ts'
-import { linkNightBaselines } from '../core/lines.ts'
+import { cellSummary, linkNightBaselines, mainReceipts } from '../core/lines.ts'
 import { Descriptor } from '../schema/descriptor.ts'
 import { assertPathMatches, descriptorLocator, locatorToPath } from '../schema/locator.ts'
 import { QualityReview, qualityGranted, RevocationsFile } from '../schema/policy.ts'
@@ -99,6 +99,9 @@ export default function health(ctx: CommandContext): number {
   }
   const claims = readJson(join(data, 'claims.json'), Claims) ?? {}
   const baselines = readJsonl(join(data, 'receipts', '_baseline.jsonl'), Receipt)
+  // the current classic baseline per line (P8), as the emitter reads it (lib/emit/modules-json.ts baselineCells)
+  const mainBaselines = mainReceipts(baselines)
+  const lineBaselines = Object.fromEntries(lines.lines.map((l) => [l.key, cellSummary(mainBaselines, l.key)]))
   // a module a new app already registers is judged by the baseline row on that line (review r8, D10)
   const presets = readJson(join(data, 'presets.json'), Presets)
   const fitByVersion = new Map<string, FitResult | null>()
@@ -243,6 +246,7 @@ export default function health(ctx: CommandContext): number {
       // the route of an old smoke excerpt (isolation findings), from the facts of the receipt's version, as in emit
       routesOf: (v) => factsAt(locator, v)?.modules.flatMap((m) => m.http.routes),
       backendRoutesOf,
+      lineBaselines,
       now: opts.now,
     }
     const ev = evaluateEntry(input)

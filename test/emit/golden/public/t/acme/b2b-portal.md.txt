@@ -16,7 +16,9 @@ B2B self-service portal with quotes, customer accounts and order history.
 
 ## Create an app
 
-Planned and not released yet: `npx create-mercato-app my-app --template b2b-portal`.
+Available from create-mercato-app 0.10.1: `npx create-mercato-app my-app --template b2b-portal`. Not verified yet.
+
+`--agents` cannot be combined with `--template`. In the new app, run `yarn install` before `yarn setup`.
 
 ## When to use
 

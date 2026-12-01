@@ -4,9 +4,10 @@
 import { previewLines } from '../core/source.ts'
 import { schemaUrl } from '../core/home.ts'
 import { latestLine, type LineInfo } from '../core/lines.ts'
-import { builtInPresetText } from '../core/plan.ts'
+import { builtInChainCommand, builtInPresetText } from '../core/plan.ts'
 import {
   collisionNote,
+  emptyPresetTail,
   heldBack,
   installSentence,
   isolationLineText,
@@ -184,7 +185,13 @@ const sentence = (t: string): string => {
 
 /** What a built-in module needs on the latest line, after its description (review r11). */
 function builtInTail(b: BuiltInModule, latest: string | null): string {
-  return builtInPresetText(b, latest) ?? `Enable: ${b.install}`
+  // the chain of a new app, prerequisites first (issue P2/P3), then that of an app from the empty preset where it differs
+  const empty = builtInChainCommand(b, latest, 'empty')
+  const classic = builtInChainCommand(b, latest, 'classic')
+  return (
+    builtInPresetText(b, latest) ??
+    `Enable: ${b.enableChain ? classic : b.install}${empty !== classic ? ` ${emptyPresetTail(empty)}` : ''}`
+  )
 }
 
 /** `/raw/modules.md`: module and provider entries by category, then anchors `listed` and `tools`. */

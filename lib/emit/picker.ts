@@ -5,7 +5,7 @@
 // The picker belongs to create-mercato-app, which makes the classic preset by default (decision of 24 Oct): the
 // commands per line are those of a new app (the classic preset), and a line whose new app already registers the module
 // has no command (`inPresets` names it), as the site and the tools say `Nothing to install` there.
-import { installInfo, presetFlagCommand, presetFlagEmptyCommand } from '../core/plan.ts'
+import { installInfo, presetFlagCommand, presetFlagEmptyCommand, withInstallAlso } from '../core/plan.ts'
 import { emptyPresetVersion, installVersion } from '../core/policy.ts'
 import { ascendingKeys, latestLine, registeredIn, type LineInfo } from '../core/lines.ts'
 import { collisionLintText } from '../core/finding.ts'
@@ -74,8 +74,11 @@ export function buildPicker(
       // a module a new app registers behind an env flag (storage_s3): the package and the flag, never module add, which
       // registers it a second time (audit of 29 Oct, C01)
       const flagged = (key: string | null): string | null => presetFlagCommand(e, installVersion(e, key))
+      // the optional peers a module needs at run time go first in every command (descriptor installAlso, issue P4)
+      const also = (cmd: string): string => withInstallAlso(cmd, e.installAlso)
       const install =
-        flagged(latest?.key ?? null) ?? (several ? installInfo(target, latest?.key ?? null, preset).cli : e.install.cli)
+        flagged(latest?.key ?? null) ??
+        (several ? also(installInfo(target, latest?.key ?? null, preset).cli) : e.install.cli)
       // lines whose new app already registers this module ID from this package: nothing to propose there
       const inPresets = ascendingKeys(
         lines.filter((l) => registeredIn(presets, l.key, 'classic', e.npm, [id])).map((l) => l.key),
@@ -85,14 +88,16 @@ export function buildPicker(
       // version that only the latest line verified; the command of a new app (classic), none where it has the module
       const installByLine: Record<string, string> = {}
       for (const key of e.compat.verifiedOn)
-        if (!inPresets.includes(key)) installByLine[key] = flagged(key) ?? installInfo(target, key, classic(key)).cli
+        if (!inPresets.includes(key))
+          installByLine[key] = flagged(key) ?? also(installInfo(target, key, classic(key)).cli)
       // the command of an app from the empty preset on each verified line, where it is not the one of installByLine
       // (audit of 29 Oct, C30: a crm or empty app planned nothing on a line whose new app registers the module): module
       // add, `yarn add` where that preset registers it too, module add and the flag for a module behind one
       const installEmptyPresetByLine: Record<string, string> = {}
       for (const key of e.compat.verifiedOn) {
         const v = emptyPresetVersion(e, key)
-        const cmd = presetFlagEmptyCommand(target, v) ?? installInfo(target, key, presets?.[key]?.empty ?? null, v).cli
+        const cmd =
+          presetFlagEmptyCommand(target, v) ?? also(installInfo(target, key, presets?.[key]?.empty ?? null, v).cli)
         if (cmd !== installByLine[key]) installEmptyPresetByLine[key] = cmd
       }
       modules.push({
@@ -133,6 +138,8 @@ export function buildPicker(
 
       tier: null,
       verifiedOn: [],
+      // the single `module enable` (create-mercato-app 0.10.1 reads it); the prerequisites are in requiresCore, and
+      // built-in.json enableChain has their order per preset (issue P2/P3)
       install: b.install,
       installByLine: {},
       ...(b.inPresets.length ? { inPresets: [...b.inPresets] } : {}),

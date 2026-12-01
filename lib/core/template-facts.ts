@@ -5,6 +5,12 @@
 export const DEFAULT_FROM = '@open-mercato/core'
 /** The `from` of a module the app itself holds. */
 export const APP_FROM = '@app'
+/**
+ * The first create-mercato-app release with `--template` (npm latest 0.10.1, checked 2026-12-01), Phase 4 of
+ * docs/specs/2026-10-29-templates.md. The one reviewed source of this release fact for the page and the Markdown twin.
+ * TODO: the `yarn install` before `yarn setup` note goes stale once create-mercato-app prints it itself.
+ */
+export const TEMPLATE_OPTION_SINCE = '0.10.1'
 
 const plural = (n: number, one: string, many = `${one}s`): string => `${n} ${n === 1 ? one : many}`
 

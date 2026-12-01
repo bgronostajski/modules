@@ -44,7 +44,7 @@ export type PromptEntry = Pick<
   'npm' | 'locator' | 'path' | 'version' | 'compat' | 'anatomy' | 'install' | 'moduleIds'
 > &
   Pick<VersionSource, 'installableVersions' | '_meta'> &
-  Partial<Pick<IndexEntry, 'kind' | 'tags' | 'requires'>>
+  Partial<Pick<IndexEntry, 'kind' | 'tags' | 'requires' | 'installAlso'>>
 
 export interface PromptOptions {
   /** Site root without a trailing slash, https only. */
@@ -121,8 +121,11 @@ export function promptParts(e: PromptEntry, opts: PromptOptions): PromptParts {
   // a module a new app registers behind an env flag (storage_s3): its command depends on the app's preset, so the plan
   // gives it (audit of 29 Oct, C01: module add registers it a second time in a new app)
   const flagged = !!presetFlagOf(e)
-  if (flagged) command = null
-  if (!command && name && version && e.npm && !several && !flagged && !isEnterprisePackage(e)) {
+  // a module that needs an optional peer at run time (descriptor installAlso, issue P4): the plan runs `yarn add` of it
+  // as a step of its own, so the prompt sends the agent there instead of the bare module add
+  const also = !!e.installAlso?.length
+  if (flagged || also) command = null
+  if (!command && name && version && e.npm && !several && !flagged && !also && !isEnterprisePackage(e)) {
     const third = e.npm.startsWith('@open-mercato/') ? '' : ' --allow-third-party'
     const mod = ok(RE.moduleId, e.install.moduleFlag) ? ` --module ${e.install.moduleFlag}` : ''
     command =
@@ -224,17 +227,18 @@ export function renderPrompt(p: PromptParts, maxList = 10): string {
  * Whether the Install card offers the agent prompt on a line (live review of 30 Oct, item 3): never where the policy
  * refuses or only a preview build exists (`hidden`), never for a tool, and never on a line whose new app already
  * registers the package (events, checkout: `Nothing to install`). Otherwise when the prompt names a command, or when
- * the plan gives it: a module a new app registers behind an env flag (storage_s3), whose command depends on the preset.
+ * the plan gives it: a module a new app registers behind an env flag (storage_s3), whose command depends on the preset,
+ * and a module with installAlso (issue P4), whose plan adds its optional peers first.
  */
 export function promptOffered(
-  e: Pick<PromptEntry, 'kind' | 'npm' | 'moduleIds' | 'compat'>,
+  e: Pick<PromptEntry, 'kind' | 'npm' | 'moduleIds' | 'compat' | 'installAlso'>,
   p: Pick<PromptParts, 'command'>,
   line: string,
   hidden: boolean,
 ): boolean {
   if (hidden || e.kind === 'tool') return false
   if ((e.compat.inPresets ?? []).includes(line)) return false
-  return !!p.command || !!presetFlagOf(e)
+  return !!p.command || !!presetFlagOf(e) || !!e.installAlso?.length
 }
 
 export function buildInstallPrompt(e: PromptEntry, opts: PromptOptions): string {

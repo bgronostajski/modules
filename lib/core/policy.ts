@@ -693,7 +693,7 @@ export function findingRoute(finding: string | null | undefined): string | null 
 
 /** A line whose receipts give no verdict on the version a new app has there (the static warning speaks there only). */
 function noVerdict(e: JudgedEntry, line: string): boolean {
-  if (e.version.recommended[line]) return false
+  if (e.compat.verifiedOn.includes(line)) return false
   const c = judgeLine(e, line).cell
   return !c || (c.status !== 'verified' && c.status !== 'broken')
 }
@@ -782,15 +782,16 @@ export function packageRef(e: Pick<IndexEntry, 'npm' | 'locator'>): string {
 }
 
 /**
- * Status of the install version on a line: `recommended` is verified by definition (D46); else the status of
- * the install version (`installStatus`), or, on a bare IndexEntry, the last receipt of the line.
+ * The CURRENT status of the install version on a line (P8): the status of the install version (`installStatus`) on the
+ * health path; on a bare IndexEntry the published `compat.verifiedOn` (the one derivation of evaluateEntry), else the
+ * last receipt of the line. `recommended` is the D46 install pin, the highest version ever verified, never a verdict.
  */
 export function effectiveStatus(
   e: Pick<IndexEntry, 'version' | 'compat'> & Pick<PolicyEntry, 'installStatus' | 'installableVersions' | '_meta'>,
   line: string,
 ): string {
-  if (e.version.recommended[line]) return 'verified'
   if (e.installStatus !== undefined) return e.installStatus[line]?.status ?? 'untested'
+  if (e.compat.verifiedOn.includes(line)) return 'verified'
   // a receipt of another version is no verdict on the install version (review r6)
   return judgeLine(e, line).cell?.status ?? 'untested'
 }

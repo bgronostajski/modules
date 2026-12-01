@@ -207,7 +207,12 @@ export const IndexEntry = z.object({
   compat: z.object({
     builtFor: BuiltFor,
     lines: z.record(LineKey, CellSummary),
-    verifiedOn: z.array(LineKey),
+    // P8: the current verdict, derived once in evaluateEntry; every channel reads it, never version.recommended
+    verifiedOn: z
+      .array(LineKey)
+      .describe(
+        'Lines whose current main verdict (the last realistic classic receipt of the version a new app has there) is verified. A later night that judged nothing removes the line until a new receipt verifies it. version.recommended keeps the highest version ever verified, as the install pin (D46).',
+      ),
     // additive (D10; redefined 24 Oct, when `a new app` became one from the classic preset, what create-mercato-app
     // makes without --preset): lines whose new app already registers the package (data/presets.json `classic`).
     // Nothing to install there; the line keeps its verdict, the receipt of the version a new app ships (`ships`).
@@ -277,6 +282,14 @@ export const IndexEntry = z.object({
     needsAllowThirdParty: z.boolean(),
     moduleFlag: ModuleId.nullable(),
   }),
+  // additive (issue P4): optional peers from the descriptor's installAlso, filtered to the synced version's peers
+  installAlso: z
+    .array(z.object({ npm: z.string(), range: z.string(), reason: z.string() }))
+    .max(5)
+    .optional()
+    .describe(
+      "Optional peers the module needs at run time that a new app lacks (descriptor installAlso). plan_install runs yarn add <npm>@<range> before the module's own command. Absent: none.",
+    ),
   // additive (26 Oct): the descriptor's screenshots, ready for <img src>: a file of the catalog copied to
   // `<base>/shots/<folder>/<name>` (site-relative, with the base path) or the author's https URL. Absent = none.
   screenshots: z

@@ -703,6 +703,14 @@ export const SEED: readonly SeedEntry[] = [
       whenToUse:
         'Use when background jobs run for hours or days and must survive deploys, crashes and worker kills without starting over.',
       whenNotToUse: 'Short jobs that are cheap to retry run fine on the standard queue.',
+      installAlso: [
+        {
+          npm: 'pg-boss',
+          range: '^12',
+          reason:
+            'The default pgboss transport of the durable_work worker needs it, and the package marks it an optional peer.',
+        },
+      ],
     },
   },
   {

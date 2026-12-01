@@ -38,7 +38,11 @@ export const ModuleCard = z.object({
   license: z.object({ spdx: z.string().nullable(), kind: LicenseKind }),
   tier: z.enum(['listed', 'verified']).nullable(),
   omQuality: z.boolean(),
-  verifiedOn: z.array(LineKey),
+  verifiedOn: z
+    .array(LineKey)
+    .describe(
+      'compat.verifiedOn of modules.json: Lines whose current main verdict (the last realistic classic receipt of the version a new app has there) is verified. A later night that judged nothing removes the line until a new receipt verifies it. version.recommended keeps the highest version ever verified, as the install pin (D46).',
+    ),
   line: LineKey.nullable(),
   status: CellStatus.nullable(),
   agentPolicy: Policy.nullable(),

@@ -5,6 +5,7 @@ import {
   builtInEnableCommand,
   cmmInstallCommand,
   installInfo,
+  numberedSteps,
   planInstall,
   type PlanContext,
 } from '../../lib/core/plan.ts'
@@ -324,6 +325,62 @@ describe('planInstall', () => {
     })
     expect(plan.agentPolicy.reasons.map((r) => r.code)).toEqual(['THIRD_PARTY', 'NOT_VERIFIED', 'REPLACES', 'SLOT'])
     await expect(`${JSON.stringify(plan, null, 2)}\n`).toMatchFileSnapshot('golden/plan/data-sync-durable-0.9.json')
+  })
+
+  describe('installAlso: an optional peer the module needs at run time (issue P4)', () => {
+    const PG = { npm: 'pg-boss', range: '^12', reason: 'The pgboss transport needs it.' }
+    const durable = fixtureEntry(fx, LOC.durable, {
+      descriptor: { ...fx.descriptors.get(LOC.durable)!, installAlso: [PG] },
+    })
+    const ctx: PlanContext = {
+      ...fixture,
+      entries: fixture.entries.map((e) => (e.locator === LOC.durable ? durable : e)),
+    }
+    const NOTE =
+      '@fullstackhouse/open-mercato-durable-work needs pg-boss@^12, an optional peer it does not install: The pgboss transport needs it.'
+
+    it('the entry carries it; yarn add runs before the module add, with a note that is not a step', () => {
+      expect(durable.installAlso).toEqual([PG])
+      // the single command carries it too (review: the md front matter, picker.json and llms.txt gave the bare module add)
+      expect(durable.install.cli).toBe(
+        'yarn add pg-boss@^12 && yarn mercato module add @fullstackhouse/open-mercato-durable-work@0.6.0 --allow-third-party',
+      )
+      // the create-mercato-module command stays bare: the module page swaps it into the plan's steps
+      expect(durable.install.cmm).not.toContain('pg-boss')
+      const plan = InstallPlan.parse(planInstall({ refs: [LOC.durable], app: app09 }, ctx))
+      expect(plan.commands).toEqual([
+        'yarn add pg-boss@^12',
+        'yarn mercato module add @fullstackhouse/open-mercato-durable-work@0.6.0 --allow-third-party',
+      ])
+      expect(plan.then).toContain(NOTE)
+      const steps = numberedSteps([...plan.commands, ...plan.then])
+      expect(steps[0]?.text).toBe('yarn add pg-boss@^12')
+      expect(steps[1]?.notes).toContain(NOTE)
+      // a new app (no src/modules.ts) and an app from the empty preset get it too
+      const fresh = InstallPlan.parse(planInstall({ refs: [LOC.durable], app: { omVersion: '0.9.0' } }, ctx))
+      expect(fresh.commands[0]).toBe('yarn add pg-boss@^12')
+      if (fresh.emptyPreset) expect(fresh.emptyPreset.commands[0]).toBe('yarn add pg-boss@^12')
+    })
+
+    it('data-sync-durable gets pg-boss once, first, through its durable-work requirement', () => {
+      const plan = InstallPlan.parse(planInstall({ refs: [LOC.datasync], app: app09 }, ctx))
+      expect(plan.commands[0]).toBe('yarn add pg-boss@^12')
+      expect(plan.commands.filter((c) => c === 'yarn add pg-boss@^12')).toHaveLength(1)
+      expect(plan.commands.at(-1)).toBe(
+        'yarn mercato module add @fullstackhouse/open-mercato-data-sync-durable@0.6.0 --allow-third-party',
+      )
+    })
+
+    it('a package the synced version does not peer on is dropped; no installAlso, no key', () => {
+      const other = fixtureEntry(fx, LOC.durable, {
+        descriptor: {
+          ...fx.descriptors.get(LOC.durable)!,
+          installAlso: [PG, { npm: 'left-pad', range: '1', reason: 'Not a peer.' }],
+        },
+      })
+      expect(other.installAlso).toEqual([PG])
+      expect('installAlso' in fixture.entries.find((e) => e.locator === LOC.durable)!).toBe(false)
+    })
   })
 
   it('cpq-billing-connector: requires closure, cpq and billing first (deepest first)', async () => {

@@ -90,6 +90,8 @@ export function buildEntryContexts(data: EmitData, opts: EmitOptions, warn: (m: 
     .map((d) => ({ locator: d.locator, npm: d.descriptor!.npm ?? null, kind: d.descriptor!.kind }))
   const out: EntryContext[] = []
   const backendRoutesOf = presetBackendRoutes(data.builtin, (npm, v) => data.facts.get(`npm:${npm}`)?.get(v) ?? null)
+  // the current classic baseline per line (P8): a pass from before it went red is not current
+  const lineBaselines = baselineCells(data)
   for (const d of data.descriptors) {
     if (!d.descriptor) {
       warn(`${d.file}: invalid descriptor, left out of the index (${d.issues[0] ?? 'invalid'})`)
@@ -143,6 +145,7 @@ export function buildEntryContexts(data: EmitData, opts: EmitOptions, warn: (m: 
       routesOf: (v) => allFacts.get(v)?.modules.flatMap((m) => m.http.routes),
       // lint `backend-route-collision` (round 14): the backend routes of a new app's modules, as `yarn om health` reads them
       backendRoutesOf,
+      lineBaselines,
     })
     // updatedAt from the data (sync, receipts, health), not the build clock, so the content hash is stable
     entry.updatedAt =

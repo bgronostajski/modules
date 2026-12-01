@@ -1,9 +1,11 @@
 npm: "@open-mercato/carrier-inpost"
+repo: open-mercato/open-mercato#main/packages/carrier-inpost
 category: warehouse-shipping
 tags: [shipping, parcel-lockers, poland]
-summary: InPost shipping carrier integration. npm has canary and develop builds only, no stable release yet.
-whenToUse: Use when parcels ship through InPost, once Open Mercato publishes a stable release of this module.
+summary: "InPost shipping for Poland: Paczkomat locker and courier shipments with tracking, status webhooks and a health check."
+whenToUse: Use when parcels ship in Poland through InPost lockers or courier and you have an InPost ShipX API token and organization ID.
+whenNotToUse: It covers InPost only. For other carriers you need their own shipping_carriers provider.
 providers:
   - { name: inpost, label: InPost }
-status: hold
-reason: Moved into the Open Mercato monorepo (open-mercato#7081). No stable release on npm yet.
+links:
+  docs: https://docs.openmercato.com/framework/modules/shipping-carriers

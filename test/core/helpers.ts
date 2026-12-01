@@ -23,7 +23,7 @@ import {
   type FitCell,
 } from '../../lib/schema/data/index.ts'
 import { BuiltInModule, type BuiltInIndex } from '../../lib/schema/published/builtin.ts'
-import { IndexEntry, type AnatomySummary } from '../../lib/schema/published/modules.ts'
+import { IndexEntry, type AnatomySummary, type CellSummary } from '../../lib/schema/published/modules.ts'
 import type { CategoryId, Wedge } from '../../lib/schema/common.ts'
 
 export const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
@@ -130,6 +130,8 @@ export interface EntryOverrides {
   receipts?: Receipt[]
   descriptor?: Descriptor
   now?: string
+  /** The current classic baseline per line (P8 line gate); absent: no gate. */
+  lineBaselines?: Readonly<Record<string, CellSummary | null | undefined>>
 }
 
 /** IndexEntry of a fixture entry through lib/core (health + entry), validated. */
@@ -158,6 +160,7 @@ export function fixtureEntry(fx: Fixture, loc: string, o: EntryOverrides = {}): 
       site: SITE,
       now: o.now ?? NOW,
       catalog: fixtureCatalog(fx),
+      ...(o.lineBaselines ? { lineBaselines: o.lineBaselines } : {}),
     }),
   )
 }

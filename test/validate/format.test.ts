@@ -198,6 +198,33 @@ describe('om format on author input', () => {
     expect(third.text.indexOf('  offerUrl:')).toBeLessThan(third.text.indexOf('  modules: [sso]'))
   })
 
+  it('puts installAlso after declares and before status, each item as npm, range, reason', async () => {
+    const r = await fmt(
+      [
+        'status: active',
+        'installAlso:',
+        '  - reason: The pgboss transport needs it.',
+        '    range: ^12',
+        '    npm: pg-boss',
+        'declares:',
+        '  env: [PG_URL]',
+        'whenToUse: Use when a test needs a descriptor with an optional peer.',
+        'summary: A valid summary that is long enough.',
+        'category: devtools',
+        'npm: "@acme/x"',
+        '',
+      ].join('\n'),
+    )
+    const keys = r.text
+      .split('\n')
+      .filter((l) => /^[a-zA-Z]/.test(l))
+      .map((l) => l.split(':')[0])
+    expect(keys).toEqual(['npm', 'category', 'summary', 'whenToUse', 'declares', 'installAlso', 'status'])
+    expect(r.text).toContain(
+      'installAlso:\n  - npm: pg-boss\n    range: ^12\n    reason: The pgboss transport needs it.\n',
+    )
+  })
+
   it('quotes locators and core references', async () => {
     const r = await fmt(MESSY[1] as string)
     expect(r.text).toContain('replaces: ["core:data_sync"]')

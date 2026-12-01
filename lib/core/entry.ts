@@ -13,7 +13,7 @@ import { locatorToPath } from '../schema/locator.ts'
 import type { RouteFact } from './finding.ts'
 import { evaluateEntry, type Evaluation, type HealthInput } from './health.ts'
 import { byLineKey, latestLine, presetModules, registeredIn, type PresetMap } from './lines.ts'
-import { builtInEnableCommand, newAppInstallInfo } from './plan.ts'
+import { builtInEnableCommand, newAppInstallInfo, withInstallAlso } from './plan.ts'
 import { emptyPresetVersion, INSTALLABLE_META_KEY, otherVersionCells } from './policy.ts'
 import { anatomySignal, unionGlyph } from './signals.ts'
 import { serviceSdks } from './sdks.ts'
@@ -422,12 +422,18 @@ function indexEntryOf(i: EntryInput, ev: Evaluation): IndexEntry {
     kind: ev.kind,
     tags: d.tags ?? [],
   }
-  const install = newAppInstallInfo(
+  // optional peers the module needs at run time (descriptor installAlso, issue P4), only those the synced version peers on
+  const peers = i.sync?.npm?.peerDependencies
+  const installAlso = (d.installAlso ?? []).filter((x) => !peers || x.npm in peers)
+  const newApp = newAppInstallInfo(
     target,
     latest?.key ?? null,
     preset,
     emptyPresetVersion({ ...target, compat: { ships: ev.ships, isolation: ev.isolation } }, latest?.key ?? null),
   )
+  // the one command every single-command channel prints carries them too (P4: the .md, the picker and llms.txt gave the
+  // bare module add, whose worker then fails without pg-boss)
+  const install = { ...newApp, cli: withInstallAlso(newApp.cli, installAlso) }
   const requires = (facts?.modules ?? [])
     .flatMap((m) => m.requires)
     .filter((r, idx, all) => all.findIndex((x) => x.raw === r.raw) === idx)
@@ -485,6 +491,7 @@ function indexEntryOf(i: EntryInput, ev: Evaluation): IndexEntry {
     quality: h.quality ? { version: h.quality.version, until: h.quality.until, report: h.quality.report } : null,
     agentPolicy: h.agentPolicy,
     install,
+    ...(installAlso.length > 0 ? { installAlso } : {}),
     // official modules too (decision A of 26 Oct): a person compares modules by use, whoever made them
     stats: {
       downloads30d: stat?.downloads30d ?? i.sync?.downloads30d ?? null,

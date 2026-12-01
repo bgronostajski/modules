@@ -8,7 +8,14 @@ import type { BuiltInModule } from '../schema/published/builtin.ts'
 import type { AnatomySummary, IndexEntry } from '../schema/published/modules.ts'
 import type { BuiltInCard, ModuleCard, SearchModulesInput, SearchModulesOutput } from '../schema/tools.ts'
 import { latestLine, resolveLine, type LineInfo } from './lines.ts'
-import { builtInEnableCommand, builtInPresetText, isAdapter, newAppInstallInfo } from './plan.ts'
+import {
+  builtInChainCommand,
+  builtInEnableCommand,
+  builtInPresetText,
+  isAdapter,
+  newAppInstallInfo,
+  type BuiltInEnableChains,
+} from './plan.ts'
 import {
   emptyPresetVersion,
   INSTALLABLE_META_KEY,
@@ -227,6 +234,8 @@ export interface BuiltInMeta {
   /** Lines whose new app (classic) has it on, and lines whose app from the empty preset has it on too. */
   inPresets?: string[]
   inEmptyPreset?: string[]
+  /** built-in.json `enableChain` (issue P2/P3): the modules to enable first, per line and preset. */
+  enableChain?: BuiltInEnableChains
 }
 
 /** /search-index.json: serialized MiniSearch plus what the cards need. */
@@ -351,6 +360,7 @@ export function builtInMeta(b: BuiltInModule): BuiltInMeta {
     ids: anatomyIds(b.anatomy, [b.id]),
     ...(b.inPresets.length ? { inPresets: b.inPresets } : {}),
     ...(b.inEmptyPreset?.length ? { inEmptyPreset: b.inEmptyPreset } : {}),
+    ...(b.enableChain ? { enableChain: b.enableChain } : {}),
   }
 }
 
@@ -359,7 +369,7 @@ export function builtInMeta(b: BuiltInModule): BuiltInMeta {
  * it` for currencies, which every app made the usual way has on): null when a new app has it off.
  */
 export function builtInPresetNote(
-  b: Pick<BuiltInMeta, 'id' | 'install' | 'inPresets' | 'inEmptyPreset'>,
+  b: Pick<BuiltInMeta, 'id' | 'install' | 'inPresets' | 'inEmptyPreset' | 'enableChain'>,
   line: string | null,
 ): string | null {
   return builtInPresetText(b, line)
@@ -555,9 +565,9 @@ export function relevanceCompare(line: string | null) {
     a.title.localeCompare(b.title)
 }
 
-/** Line status of an entry: `recommended` counts as verified (D46). */
+/** Line status of an entry: `verifiedOn` is the current verdict (P8); `recommended` is only the install pin (D46). */
 function statusOn(m: ModuleMeta, line: string): CellStatus {
-  if (m.version.recommended[line]) return 'verified'
+  if (m.verifiedOn.includes(line)) return 'verified'
   return m.lines[line]?.status ?? 'untested'
 }
 
@@ -747,7 +757,11 @@ function search(searcher: Searcher, rawInput: SearchModulesInput, maxLimit: numb
     description: b.description,
     category: b.category,
     enabled: null,
-    install: b.install || builtInEnableCommand(b.id),
+    // the chain of the line, prerequisites first (issue P2/P3: cart needs customer_groups and promotions): a new app's,
+    // or an app from the empty preset's where a new app has it on (presetNote then names that preset before it)
+    install: b.enableChain
+      ? builtInChainCommand(b, line, line && b.inPresets?.includes(line) ? 'empty' : 'classic')
+      : b.install || builtInEnableCommand(b.id),
     page: absolute(data.site, b.page),
     matchedOn: chips,
     presetNote: builtInPresetNote(b, line),

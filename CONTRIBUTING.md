@@ -83,6 +83,7 @@ Author fields (A) are yours. Curator fields (K) are set by a maintainer of this 
 | `smoke.paths`                     | A   | up to 5 extra GET paths under `/backend/` or `/api/` for the nightly smoke test                |
 | `scriptsRequired.reason`          | A   | explicit reason when the package needs install scripts                                         |
 | `declares.hosts`, `declares.env`  | A   | hosts and environment variables you expect; compared with what the code shows                  |
+| `installAlso`                     | A   | up to 5 `{ npm, range, reason }`: optional peers needed at run time; `yarn add` runs first     |
 | `status`, `reason`                | K   | `active`, `hold`, `unmaintained`, `delisted`; anything but `active` needs a public `reason`    |
 | `alternatives`                    | K   | up to 5 locators                                                                               |
 | `replaces`                        | K   | `core:<id>` when the module replaces a built-in module                                         |

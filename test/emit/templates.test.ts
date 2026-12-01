@@ -118,6 +118,17 @@ describe('templates.json and /t/ pages', () => {
     const md = text(r, 't/open-mercato/ready-app-oss-prm.md')
     expect(md).toContain('- Slug: `prm`')
     expect(md).toContain('On hold, so there is no create command.')
+    expect(md).not.toContain('create-mercato-app 0.10.1')
+  })
+
+  test('an active entry: the create command is released from create-mercato-app 0.10.1, with the CLI notes', () => {
+    const md = text(withT, 't/acme/b2b-portal.md')
+    expect(md).toContain(
+      'Available from create-mercato-app 0.10.1: `npx create-mercato-app my-app --template b2b-portal`.',
+    )
+    expect(md).toContain('`--agents` cannot be combined with `--template`.')
+    expect(md).toContain('run `yarn install` before `yarn setup`')
+    expect(md).not.toContain('Planned')
   })
 })
 

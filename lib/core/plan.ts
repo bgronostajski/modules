@@ -43,29 +43,124 @@ export function builtInEnableCommand(id: string): string {
 }
 
 /**
- * The one sentence of a built-in module that a new app (classic) has on (review r11, decision of 24 Oct): `On in a new
- * app on 0.9: nothing to enable.`, followed by the command of an app from the empty preset when that preset has it
- * off (`In an app from the empty preset: yarn mercato module enable ...`). Null when a new app has it off. The
- * built-in pages, `search_modules` (`presetNote`), `check_compat` and llms-full.txt print it.
+ * The built-in modules to enable for `id`, prerequisites first: `module enable --module customers` fails in an app from
+ * the empty preset with `requires module(s) that are not enabled: progress, dictionaries, feature_toggles`. Depth first
+ * over `requiresCore` in its order, each module after what it needs, as planInstall's needBuiltIn orders them; a module
+ * the preset already registers from core is skipped with its requirements. A required ID the facts do not list is still
+ * a core module (`core:` in requires), so it is enabled as a leaf. Empty when the preset has `id` on. `on` null: nothing
+ * is on.
  */
-export function builtInPresetText(
-  b: { id: string; install?: string; inPresets?: readonly string[]; inEmptyPreset?: readonly string[] },
-  line: string | null,
-): string | null {
-  if (!line || !b.inPresets?.includes(line)) return null
-  const on = `On in a new app on ${line}: nothing to enable.`
-  if (b.inEmptyPreset?.includes(line)) return on
-  return `${on} ${emptyPresetTail(b.install || builtInEnableCommand(b.id))}`
+export function builtInEnableChain(
+  id: string,
+  builtIn: readonly { id: string; requiresCore?: readonly string[] }[],
+  on: readonly { id: string; from: string }[] | null,
+): string[] {
+  const byId = new Map(builtIn.map((b) => [b.id, b]))
+  const isOn = (x: string) => on?.some((m) => m.id === x && m.from === CORE_PACKAGE) ?? false
+  const out: string[] = []
+  const walk = (x: string, path: readonly string[]) => {
+    if (out.includes(x) || path.includes(x) || isOn(x)) return
+    for (const dep of byId.get(x)?.requiresCore ?? []) walk(dep, [...path, x])
+    out.push(x)
+  }
+  walk(id, [])
+  return out
 }
 
-/** What a built-in module needs on a line, for `check_compat`, `get_module` and llms-full.txt. */
+/** `builtInEnableChain` as commands: one `module enable` per module, prerequisites first. */
+export const builtInEnableCommands = (...a: Parameters<typeof builtInEnableChain>): string[] =>
+  builtInEnableChain(...a).map(builtInEnableCommand)
+
+/** `built-in.json` `enableChain` of one module (issue P2/P3): per line and preset, set only where it is more than one. */
+export type BuiltInEnableChains = Readonly<
+  Record<string, { readonly classic?: readonly string[]; readonly empty?: readonly string[] } | undefined>
+>
+
+/** A built-in module as the enable texts need it: the published `enableChain` where it has one. */
+export type BuiltInChainSource = { id: string; enableChain?: BuiltInEnableChains }
+
+/**
+ * The modules an app of a preset of a line enables for `b`, prerequisites first: the published `enableChain` when it
+ * lists more than the module itself, else the module alone (also when the line or the chain is unknown).
+ */
+export function builtInChainOf(b: BuiltInChainSource, line: string | null, preset: 'classic' | 'empty'): string[] {
+  const chain = line ? b.enableChain?.[line]?.[preset] : undefined
+  return chain && chain.length > 0 ? [...chain] : [b.id]
+}
+
+/** The chain as one shell command (`module enable` per module, joined with &&), for the fields without a size limit. */
+export function builtInChainCommand(b: BuiltInChainSource, line: string | null, preset: 'classic' | 'empty'): string {
+  return builtInChainOf(b, line, preset).map(builtInEnableCommand).join(' && ')
+}
+
+/**
+ * The chain in words for a note with a size limit (check_compat notes, search presetNote): one module is its command;
+ * several are named in order (`enable progress, dictionaries, feature_toggles and customers in this order`), since ten
+ * full commands do not fit a note. `withCommand` names the command form once after them.
+ */
+export function builtInChainText(ids: readonly string[], withCommand = false): string {
+  if (ids.length <= 1) return builtInEnableCommand(ids[0] ?? '')
+  const names = `enable ${listAnd(ids)} in this order`
+  return withCommand ? `${names}, each with ${builtInEnableCommand('<id>')}` : names
+}
+
+/**
+ * The one sentence of a built-in module that a new app (classic) has on (review r11, decision of 24 Oct): `On in a new
+ * app on 0.9: nothing to enable.`, followed by the command of an app from the empty preset when that preset has it
+ * off (`In an app from the empty preset: yarn mercato module enable ...`, or its prerequisites first in order where it
+ * has them off too, issue P2/P3). Null when a new app has it off. The built-in pages, `search_modules` (`presetNote`),
+ * `check_compat` and llms-full.txt print it.
+ */
+export function builtInPresetText(
+  b: BuiltInChainSource & { install?: string; inPresets?: readonly string[]; inEmptyPreset?: readonly string[] },
+  line: string | null,
+): string | null {
+  const parts = builtInPresetParts(b, line)
+  return parts ? [parts.on, parts.empty].filter(Boolean).join(' ') : null
+}
+
+/** `builtInPresetText` in its two sentences, so a note with a size limit can take each on its own. */
+function builtInPresetParts(
+  b: BuiltInChainSource & { install?: string; inPresets?: readonly string[]; inEmptyPreset?: readonly string[] },
+  line: string | null,
+): { on: string; empty: string | null } | null {
+  if (!line || !b.inPresets?.includes(line)) return null
+  const on = `On in a new app on ${line}: nothing to enable.`
+  if (b.inEmptyPreset?.includes(line)) return { on, empty: null }
+  const ids = builtInChainOf(b, line, 'empty')
+  return {
+    on,
+    empty: emptyPresetTail(ids.length > 1 ? builtInChainText(ids) : b.install || builtInEnableCommand(b.id)),
+  }
+}
+
+/**
+ * What a built-in module needs on a line, for `check_compat`, `get_module` and llms-full.txt: a module that needs
+ * others first names them in order (issue P2/P3: `module enable --module cart` fails in a new app without
+ * customer_groups and promotions), and the chain of an app from the empty preset follows where it differs. Each note
+ * stays within the 200 characters of check_compat.
+ */
 export function builtInNotes(
-  b: { id: string; inPresets?: readonly string[]; inEmptyPreset?: readonly string[] },
+  b: BuiltInChainSource & { inPresets?: readonly string[]; inEmptyPreset?: readonly string[] },
   line: string | null,
 ): string[] {
-  const text = builtInPresetText(b, line)
-  if (text) return [`Built into Open Mercato core as ${b.id}.`, text]
-  return [`Built into Open Mercato core as ${b.id}. Enable it: ${builtInEnableCommand(b.id)}`]
+  const lead = `Built into Open Mercato core as ${b.id}.`
+  const parts = builtInPresetParts(b, line)
+  // one note while it fits check_compat's 200 characters, its two sentences apart where the chain makes it longer
+  if (parts) {
+    const both = [parts.on, parts.empty].filter(Boolean).join(' ')
+    return both.length <= 200 || !parts.empty ? [lead, both] : [lead, parts.on, parts.empty]
+  }
+  const classic = builtInChainOf(b, line, 'classic')
+  const empty = builtInChainOf(b, line, 'empty')
+  const sameEmpty = empty.join(' ') === classic.join(' ')
+  const enable =
+    classic.length > 1
+      ? `${lead} Enable ${listAnd(classic)} in this order, each with ${builtInEnableCommand('<id>')}`
+      : `${lead} Enable it: ${builtInEnableCommand(b.id)}`
+  if (sameEmpty) return [enable]
+  // the command form is in the note before, so this one names the modules only (ten commands fit no note)
+  return [enable, emptyPresetTail(builtInChainText(empty))]
 }
 
 /** `Remove { id, from: '@open-mercato/core' } from src/modules.ts` step for a `replaces` entry (spec 8.2). */
@@ -321,6 +416,21 @@ export function newAppInstallInfo(...args: Parameters<typeof installInfo>): Inde
 }
 
 /**
+ * A single install command with the optional peers a module needs at run time in front (descriptor installAlso, issue
+ * P4): `yarn add pg-boss@^12 && yarn mercato module add ...`. Every published one-command field reads it (modules.json
+ * install.cli, picker.json, the .md front matter, llms.txt, the registry copy buttons), so following any of them gives
+ * a working worker; plan_install keeps them as steps of their own. `install.cmm` stays the bare create-mercato-module
+ * command, which the module page swaps into the plan's steps.
+ */
+export function withInstallAlso(
+  cli: string,
+  also: readonly { npm: string; range: string }[] | null | undefined,
+): string {
+  if (!also?.length) return cli
+  return `yarn add ${also.map((x) => `${x.npm}@${x.range}`).join(' ')} && ${cli}`
+}
+
+/**
  * The list with each adapter's `install` built against the whole catalog (sandbox test of 28 Oct): one entry is built
  * before the versions of the others are known, so the libraries an adapter peers on join its `yarn add` here, over
  * the finished list. Only adapters change; the version stays the one `IndexEntry.install` already had.
@@ -336,7 +446,8 @@ export function withPeerLibraries<E extends IndexEntry>(entries: readonly E[], l
       emptyPresetVersion(e, line),
       (l) => byLocator.get(l),
     )
-    return install.cli === e.install.cli ? e : { ...e, install: { ...e.install, cli: install.cli } }
+    const cli = withInstallAlso(install.cli, e.installAlso)
+    return cli === e.install.cli ? e : { ...e, install: { ...e.install, cli } }
   })
 }
 
@@ -503,6 +614,7 @@ export function planInstall(input: PlanInstallInput, ctx: PlanContext): InstallP
     const commands: string[] = []
     const notes: string[] = []
     const installing: IndexEntry[] = []
+    const added = new Set<string>()
     let enabling = 0
     const on = (id: string) => mods?.some((m) => m.id === id && m.from === CORE_PACKAGE) ?? false
     for (const b of builtInNeeded.values()) {
@@ -539,6 +651,17 @@ export function planInstall(input: PlanInstallInput, ctx: PlanContext): InstallP
         continue
       }
       for (const r of e.replaces) commands.push(removeCoreStep(r.replace(/^core:/, '')))
+      // optional peers the module needs at run time (descriptor installAlso, issue P4), once per plan, before its own
+      // command; the note never starts with `yarn`, so it is not numbered as a step
+      for (const x of e.installAlso ?? []) {
+        const cmd = `yarn add ${x.npm}@${x.range}`
+        if (added.has(cmd)) continue
+        added.add(cmd)
+        commands.push(cmd)
+        notes.push(
+          `${packageRef(e)} needs ${x.npm}@${x.range}, an optional peer it does not install: ${x.reason.replace(/\.$/, '')}.`,
+        )
+      }
       // an app from the empty preset installs the version a new app ships where the other one broke there (checkout
       // 0.8.0 on 0.8, not 0.9.0, review of 24 Oct)
       const v = isolation ? emptyPresetVersion(e, line) : installVersion(e, line)

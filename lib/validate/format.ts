@@ -32,6 +32,8 @@ const NESTED_ORDER: Readonly<Record<string, readonly string[]>> = {
 const PROVIDER_ORDER = ['name', 'label'] as const
 /** Key order of a screenshot (a block map, one per list item). */
 const SCREENSHOT_ORDER = ['src', 'alt'] as const
+/** Key order of an installAlso item (a block map, one per list item). */
+const INSTALL_ALSO_ORDER = ['npm', 'range', 'reason'] as const
 
 export class FormatError extends Error {}
 
@@ -151,6 +153,8 @@ export function normalizeDocument(doc: Document, opts: FormatOptions = {}): stri
       }
   const shots = root.get('screenshots', true)
   if (isSeq(shots)) for (const item of shots.items) if (isMap(item)) sortPairs(item, SCREENSHOT_ORDER)
+  const also = root.get('installAlso', true)
+  if (isSeq(also)) for (const item of also.items) if (isMap(item)) sortPairs(item, INSTALL_ALSO_ORDER)
   for (const key of FLOW_SEQ_KEYS) {
     const node = root.get(key, true)
     if (isSeq(node)) node.flow = true

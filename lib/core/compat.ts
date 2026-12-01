@@ -155,8 +155,13 @@ export function checkCompat(input: CheckCompatInput, ctx: CompatContext): CheckC
       // the version the declaration is of: `version`, unless the catalog has not read its peers (a develop snapshot)
       version: unread ? lineVersion(e, latestKey) : version,
     }
-    // status of the install version (`signals.receipt`), not of a newer release in the age gate (D46, 6.5)
-    const status = line ? (recommended ? 'verified' : (e.signals.receipt[line] ?? cell?.status ?? 'untested')) : null
+    // the current status of the install version (`compat.verifiedOn`, `signals.receipt`), not of a newer release in the
+    // age gate (D46, 6.5); `recommended` is the install pin, not a verdict (P8)
+    const status = line
+      ? e.compat.verifiedOn.includes(line)
+        ? 'verified'
+        : (e.signals.receipt[line] ?? cell?.status ?? 'untested')
+      : null
     // a status that rests on a preview run says so first, so the five-note cap never cuts it (review r6)
     if (ctx.receiptSource === 'preview' && line && (cell || status === 'verified')) notes.push(PREVIEW_LINE)
     if (appVersion) notes.push(`Receipts are from Open Mercato ${resolved.version}; your app has ${appVersion}.`)

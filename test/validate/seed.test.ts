@@ -368,6 +368,21 @@ describe('modules/** as it is now', () => {
       expect(errorsOf(r.findings), rel).toEqual([])
     }
   })
+
+  it('carrier-inpost is active since its stable npm release 0.10.1 (the seed table keeps the hold of 25 Oct)', () => {
+    const d = Descriptor.parse(parse(readFileSync(join(ROOT, 'modules/@open-mercato/carrier-inpost.yml'), 'utf8')))
+    expect([d.status, d.reason]).toEqual(['active', undefined])
+    expect(d.repo).toBe('open-mercato/open-mercato#main/packages/carrier-inpost')
+    // the frozen spec 11.1 row is unchanged
+    expect(SEED.find((r) => r.d.npm === '@open-mercato/carrier-inpost')?.d.status).toBe('hold')
+  })
+
+  it('durable-work names pg-boss, the optional peer its default worker transport needs', () => {
+    const d = Descriptor.parse(
+      parse(readFileSync(join(ROOT, 'modules/@fullstackhouse/open-mercato-durable-work.yml'), 'utf8')),
+    )
+    expect(d.installAlso?.map((x) => `${x.npm}@${x.range}`)).toEqual(['pg-boss@^12'])
+  })
 })
 
 // Template entries (docs/specs/2026-10-29-templates.md, Phase 1a step 8): the same offline steps, with the steps of a

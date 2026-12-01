@@ -22,6 +22,7 @@ export const DESCRIPTOR_KEY_ORDER = [
   'smoke',
   'scriptsRequired',
   'declares',
+  'installAlso',
   'status',
   'reason',
   'alternatives',
@@ -162,6 +163,24 @@ export const Descriptor = z
       .object({ hosts: z.array(Host).max(30).default([]), env: z.array(EnvName).max(30).default([]) })
       .strict()
       .optional(),
+    // optional peers the module needs at run time that a new app lacks: the install plan runs `yarn add <npm>@<range>`
+    // before the module's own command (issue P4: durable-work's pgboss worker needs pg-boss, an optional peer)
+    installAlso: z
+      .array(
+        z
+          .object({
+            npm: NpmName,
+            // shell-safe: a caret, tilde or exact version, no spaces, `<`, `>` or `|`
+            range: z
+              .string()
+              .max(20)
+              .regex(/^[\^~]?\d+(?:\.\d+){0,2}$/, 'a caret, tilde or exact version such as ^12'),
+            reason: PlainText(160),
+          })
+          .strict(),
+      )
+      .max(5)
+      .optional(),
     status: z.enum(['active', 'hold', 'unmaintained', 'delisted']).default('active'),
     reason: PlainText(200).optional(),
     alternatives: z.array(Locator).max(5).optional(),
@@ -187,6 +206,18 @@ export const Descriptor = z
       ctx.addIssue({ code: 'custom', path: ['enterprise'], message: 'enterprise is reserved' })
     if (d.extends && d.kind !== 'provider')
       ctx.addIssue({ code: 'custom', path: ['extends'], message: 'extends is for providers' })
+    const also = new Set<string>()
+    d.installAlso?.forEach((x, i) => {
+      if (x.npm === d.npm)
+        ctx.addIssue({
+          code: 'custom',
+          path: ['installAlso', i, 'npm'],
+          message: 'the module itself is installed anyway',
+        })
+      else if (also.has(x.npm))
+        ctx.addIssue({ code: 'custom', path: ['installAlso', i, 'npm'], message: `${x.npm} is listed twice` })
+      also.add(x.npm)
+    })
     // a raw.githubusercontent.com image only from the module's own repository (an image elsewhere can change under it)
     const own = ownRepo(d)
     d.screenshots?.forEach((s, i) => {

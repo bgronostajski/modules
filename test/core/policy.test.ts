@@ -112,6 +112,7 @@ const CASES: Case[] = [
     entry: () => {
       const e = entry(LOC.ksef)
       e.version.recommended = { '0.9': null, '0.8': null, next: null }
+      e.compat.verifiedOn = []
       e.version.installableFrom = '2026-10-28'
       e._meta[INSTALLABLE_META_KEY] = { '0.9': null, '0.8': null, next: null }
       e.compat.lines = {}
@@ -159,7 +160,9 @@ const CASES: Case[] = [
     name: 'NOT_VERIFIED: harness-red is not judged',
     entry: () => {
       const e = entry(LOC.stripe)
-      e.version.recommended = { '0.9': null }
+      // P8: the install pin stays (version.recommended), the current verdict (compat.verifiedOn) drops the line
+      expect(e.version.recommended['0.9']).toBe('0.9.0')
+      e.compat.verifiedOn = e.compat.verifiedOn.filter((l) => l !== '0.9')
       e.compat.lines['0.9'] = { ...e.compat.lines['0.9']!, status: 'harness-red', step: 'build' }
       return e
     },
@@ -173,7 +176,9 @@ const CASES: Case[] = [
     name: 'NOT_VERIFIED: a night that did not finish says so with its day, never as a fault (round 5)',
     entry: () => {
       const e = entry(LOC.stripe)
-      e.version.recommended = { '0.9': null }
+      // P8: the install pin stays (version.recommended), the current verdict (compat.verifiedOn) drops the line
+      expect(e.version.recommended['0.9']).toBe('0.9.0')
+      e.compat.verifiedOn = e.compat.verifiedOn.filter((l) => l !== '0.9')
       e.compat.lines['0.9'] = {
         ...e.compat.lines['0.9']!,
         status: 'infra-error',
@@ -192,7 +197,9 @@ const CASES: Case[] = [
     name: 'ROUTE_COLLISION: a backend route a new app already has, on a line without a verdict',
     entry: () => {
       const e = entry(LOC.stripe)
-      e.version.recommended = { '0.9': null }
+      // P8: the install pin stays (version.recommended), the current verdict (compat.verifiedOn) drops the line
+      expect(e.version.recommended['0.9']).toBe('0.9.0')
+      e.compat.verifiedOn = e.compat.verifiedOn.filter((l) => l !== '0.9')
       e.compat.lines['0.9'] = { ...e.compat.lines['0.9']!, status: 'quarantine', step: 'install' }
       e.compat.collisions = {
         '0.9': [{ route: '/backend/webhooks', module: 'webhooks', from: '@open-mercato/webhooks' }],
@@ -299,6 +306,7 @@ const CASES: Case[] = [
       e.version.latest = '0.9.1'
       e.version.installableFrom = '2026-10-22'
       e.version.recommended = { '0.9': null }
+      e.compat.verifiedOn = e.compat.verifiedOn.filter((l) => l !== '0.9')
       e.compat.lines = {}
       return e
     },
@@ -313,6 +321,7 @@ const CASES: Case[] = [
       e.version.latest = '0.7.0'
       e.version.installableFrom = '2026-10-26'
       e.version.recommended = { '0.9': null }
+      e.compat.verifiedOn = e.compat.verifiedOn.filter((l) => l !== '0.9')
       e._meta[INSTALLABLE_META_KEY] = { '0.9': '0.6.0' }
       e.compat.lines = {}
       return e
@@ -329,6 +338,7 @@ const CASES: Case[] = [
       e.version.latest = '0.7.0'
       e.version.installableFrom = '2026-10-26'
       e.version.recommended = { '0.9': null }
+      e.compat.verifiedOn = e.compat.verifiedOn.filter((l) => l !== '0.9')
       e._meta[INSTALLABLE_META_KEY] = { '0.9': null }
       e.compat.lines = {}
       return e

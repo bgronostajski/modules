@@ -16,7 +16,9 @@ CRM for field teams with visit planning and mobile check-ins.
 
 ## Create an app
 
-Planned and not released yet: `npx create-mercato-app my-app --template Acme/Field-CRM`.
+Available from create-mercato-app 0.10.1: `npx create-mercato-app my-app --template Acme/Field-CRM`. Not verified yet.
+
+`--agents` cannot be combined with `--template`. In the new app, run `yarn install` before `yarn setup`.
 
 ## When to use
 

@@ -246,7 +246,33 @@
         "diff": null
       },
       "install": "yarn mercato module enable @open-mercato/core --module wms",
-      "page": "/built-in/wms"
+      "page": "/built-in/wms",
+      "enableChain": {
+        "0.8": {
+          "empty": [
+            "catalog",
+            "sales",
+            "feature_toggles",
+            "wms"
+          ]
+        },
+        "0.9": {
+          "empty": [
+            "catalog",
+            "sales",
+            "feature_toggles",
+            "wms"
+          ]
+        },
+        "next": {
+          "empty": [
+            "catalog",
+            "sales",
+            "feature_toggles",
+            "wms"
+          ]
+        }
+      }
     }
   ]
 }
