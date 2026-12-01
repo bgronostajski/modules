@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-01T11:01:46Z",
+  "at": "2026-12-01T22:26:43Z",
   "entries": {
     "github:Chmarusso/open-mercato-enrichment-treg": {
       "downloads30d": null,
@@ -10,15 +10,15 @@
       "stars": 0
     },
     "npm:@dainamite/billing": {
-      "downloads30d": 1682,
+      "downloads30d": 1700,
       "stars": 1
     },
     "npm:@dainamite/cpq": {
-      "downloads30d": 1918,
+      "downloads30d": 1937,
       "stars": 1
     },
     "npm:@dainamite/cpq-billing-connector": {
-      "downloads30d": 1688,
+      "downloads30d": 1710,
       "stars": 1
     },
     "npm:@fastwhitecat/integration-ksef-direct": {
@@ -70,7 +70,7 @@
       "stars": 0
     },
     "npm:@open-mercato/ai-assistant": {
-      "downloads30d": 120021,
+      "downloads30d": 121574,
       "stars": null
     },
     "npm:@open-mercato/carrier-inpost": {
@@ -130,7 +130,7 @@
       "stars": null
     },
     "npm:@open-mercato/events": {
-      "downloads30d": 107997,
+      "downloads30d": 111194,
       "stars": null
     },
     "npm:@open-mercato/forms": {
@@ -190,7 +190,7 @@
       "stars": null
     },
     "npm:@open-mercato/web-research": {
-      "downloads30d": 79339,
+      "downloads30d": 77744,
       "stars": null
     },
     "npm:@open-mercato/web-research-browser": {

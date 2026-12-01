@@ -1,0 +1,2399 @@
+{
+  "factsVersion": 1,
+  "extractor": {
+    "engine": "@open-mercato/cli@0.9.0 extractModuleFacts",
+    "factsContractVersion": 2,
+    "catalog": "om-modules rentgen 5",
+    "durationMs": 1119
+  },
+  "package": {
+    "locator": "npm:@dainamite/cpq",
+    "name": "@dainamite/cpq",
+    "version": "1.4.0",
+    "integrity": "sha512-eDZyrH/uJJZHw1LCb/KXewCwLOydCV+4DEfMSX0eD0hoXy6qDRBniEYVTVr2Gu/awpKkKHa0CSrrytmtWNJ/Hw==",
+    "source": "npm-tarball",
+    "gitRef": "87cdd1bfd110a9df42d399817622e9545be465a9"
+  },
+  "gate": {
+    "installable": true,
+    "needsModuleFlag": false,
+    "reason": null,
+    "modules": [
+      {
+        "id": "cpq",
+        "src": true,
+        "dist": true
+      }
+    ]
+  },
+  "kind": "module",
+  "license": {
+    "value": "MIT",
+    "kind": "osi",
+    "mismatch": true,
+    "sources": {
+      "packageJson": "MIT",
+      "licenseFile": "MIT",
+      "moduleInfo": "PROPRIETARY",
+      "integrationTs": null
+    }
+  },
+  "omPeers": {
+    "@open-mercato/ai-assistant": "^0.9.0",
+    "@open-mercato/core": "^0.9.0",
+    "@open-mercato/events": "^0.9.0",
+    "@open-mercato/shared": "^0.9.0",
+    "@open-mercato/ui": "^0.9.0"
+  },
+  "dependencies": {
+    "xlsx": "^0.18.0"
+  },
+  "agentsMd": false,
+  "readmeExcerpt": "# @dainamite/cpq\n\nDainamite **CPQ** (Configure, Price, Quote) module for Open Mercato —\nconfigurable product attributes, multi-charge pricing tables, guided\nquoting wizards, customer inventory & subscription tracking, ARC\n(Amend / Renew / Cancel) flows, quote → order → activation pipeline.\n\n## Install\n\nPublished to the **public npm registry** — no scope auth or `.npmrc`\nchanges needed:\n\n```sh\nyarn add @dainamite/cpq\n```\n\nRegister the module in your host app's `src/modules.ts` (after its\nrequired core modules — see below):\n\n```ts\n{ id: 'cpq', from: '@dainamite/cpq' }\n```\n\nRegenerate the module graph, then run framework migrations to install\nCPQ's schema:\n\n```sh\nyarn generate\nyarn mercato db migrate\n```\n\nCPQ admin pages appear under `/backend/cpq/*`.\n\n## What's inside\n\n```\npackages/cpq/src/modules/cpq/\n├── index.ts        module metadata + requires\n├── acl.ts          ACL feature definitions\n├── ce.ts           custom entity / field set declarations\n├── di.ts           Awilix DI registrations\n├── setup.ts        tenant init, role features, seed data\n├── data/           entities, validators, enrichers\n├── api/            REST routes (resource-style: api/<resource>/route.ts)\n├── backend/        admin UI pages (auto-discovered)\n├── services/       pricing, quoting, validation, product, wizard, inventory, order, bundle\n├── widgets/        injection: customer-inventory, order-cpq-tab, quote-configurator\n├── workflows/      quote → order step components\n├── lib/seeds/      use-case registry API\n└── migrations/     own MikroORM migrations (never hand-write — `yarn mercato db generate`)\n```\n\nThe package ships `src/` (for TypeScript consumers' types) and\n`dist/` (esbuild-built JS for runtime). Following the\n[`@open-mercato/core`](https://www.npmjs.com/package/@open-mercato/core)\nbuild convention, no `.d.ts` is emitted — `exports.types` resolves\ndirectly to source.\n\n## Distribution model (per SPEC-001)\n\n- **L1** — Open Mercato core consumed from `@open-mercato/*` (npm).\n- **L2** — Dainamite product modules (this package + sibling\n  `@dainamite/*`), published to **public npm** under the `@dainamite`\n  scope.\n- **L3** — `dainamite-core` is the first L3 customer app; other customer\n  repos consume `@dainamite/cpq` via `yarn add` and register it the same\n  way.\n\n## Hard rules (carried over from SPEC-001)\n\n- **No ORM relations across packages.** Cross-module references are FK\n  strings only (`productId: string`), never `@ManyToOne`.\n- **`peerDependencies`, never `dependencies`** for sibling\n  `@dainamite/*` and `@open-mercato/*` — guarantees a single shared\n  instance in `node_modules`.\n- **Each major bump ships its own migrations** under\n  `src/modules/cpq/migrations/`; document upgrade path in\n  `CHANGELOG.md`.\n- **No customer-specific logic here.** Tenant-specific overrides live\n  in the consuming app under `src/modules/@app/<feature>/`.\n\n## Required Open Mercato modules\n\nCPQ declares the following in `metadata.requires` and will fail to\nbootstrap if any are missing from the host app's `src/modules.ts`:\n\n`auth`, `directory`, `catalog`, `sales`, `customers`, `dictionaries`.\n\n## Package isolation guard\n\nStatic lint test at\n[`src/modules/cpq/__tests__/package-isolation.test.ts`](src/modules/cpq/__tests__/package-isolation.test.ts)\nasserts the package never imports from sibling app modules, never\ndeep-imports `@open-mercato/core/modules/<x>` for an undeclared\ndependency, and contains zero cross-entity ORM relations. Runs on\nevery CI build — protects future contributors from accidentally\nbreaking the package boundary.\n\n## Versioning\n\nVersioned via [changesets](https://github.com/changesets/changesets).\nAdd a changeset alongside any change in `packages/cpq/`:\n\n```sh\nyarn changeset\n```\n\nBumps and the public-npm publish are handled by the release workflow on\npush to `main`.\n\n## License\n\nMIT.\n",
+  "modules": [
+    {
+      "id": "cpq",
+      "title": "Configure, Price, Quote",
+      "description": "Generic CPQ engine - configurable product attributes, multi-charge pricing tables, and guided quoting flows.",
+      "requires": [
+        {
+          "raw": "auth",
+          "resolvesTo": "core:auth"
+        },
+        {
+          "raw": "directory",
+          "resolvesTo": "core:directory"
+        },
+        {
+          "raw": "catalog",
+          "resolvesTo": "core:catalog"
+        },
+        {
+          "raw": "sales",
+          "resolvesTo": "core:sales"
+        },
+        {
+          "raw": "customers",
+          "resolvesTo": "core:customers"
+        },
+        {
+          "raw": "dictionaries",
+          "resolvesTo": "core:dictionaries"
+        },
+        {
+          "raw": "feature_toggles",
+          "resolvesTo": "core:feature_toggles"
+        }
+      ],
+      "ejectable": false,
+      "data": {
+        "entities": [
+          {
+            "id": "cpq:cpq_product_specification",
+            "table": "cpq_product_specifications",
+            "src": {
+              "file": "src/modules/cpq/data/entities.ts",
+              "line": 14
+            }
+          },
+          {
+            "id": "cpq:cpq_product_offering",
+            "table": "cpq_product_offerings",
+            "src": {
+              "file": "src/modules/cpq/data/entities.ts",
+              "line": 86
+            }
+          },
+          {
+            "id": "cpq:cpq_product_relationship",
+            "table": "cpq_product_relationships",
+            "src": {
+              "file": "src/modules/cpq/data/entities.ts",
+              "line": 160
+            }
+          },
+          {
+            "id": "cpq:cpq_bundle_slot",
+            "table": "cpq_bundle_slots",
+            "src": {
+              "file": "src/modules/cpq/data/entities.ts",
+              "line": 212
+            }
+          },
+          {
+            "id": "cpq:cpq_offering_component",
+            "table": "cpq_offering_components",
+            "src": {
+              "file": "src/modules/cpq/data/entities.ts",
+              "line": 279
+            }
+          },
+          {
+            "id": "cpq:cpq_product_attribute",
+            "table": "cpq_product_attributes",
+            "src": {
+              "file": "src/modules/cpq/data/entities.ts",
+              "line": 332
+            }
+          },
+          {
+            "id": "cpq:cpq_pricing_table",
+            "table": "cpq_pricing_tables",
+            "src": {
+              "file": "src/modules/cpq/data/entities.ts",
+              "line": 407
+            }
+          },
+          {
+            "id": "cpq:cpq_pricing_table_entry",
+            "table": "cpq_pricing_table_entries",
+            "src": {
+              "file": "src/modules/cpq/data/entities.ts",
+              "line": 452
+            }
+          },
+          {
+            "id": "cpq:cpq_product_charge",
+            "table": "cpq_product_charges",
+            "src": {
+              "file": "src/modules/cpq/data/entities.ts",
+              "line": 507
+            }
+          },
+          {
+            "id": "cpq:cpq_price_rule",
+            "table": "cpq_price_rules",
+            "src": {
+              "file": "src/modules/cpq/data/entities.ts",
+              "line": 600
+            }
+          },
+          {
+            "id": "cpq:cpq_quote_configuration",
+            "table": "cpq_quote_configurations",
+            "src": {
+              "file": "src/modules/cpq/data/entities.ts",
+              "line": 677
+            }
+          },
+          {
+            "id": "cpq:cpq_wizard_definition",
+            "table": "cpq_wizard_definitions",
+            "src": {
+              "file": "src/modules/cpq/data/entities.ts",
+              "line": 776
+            }
+          },
+          {
+            "id": "cpq:cpq_quote_line_configuration",
+            "table": "cpq_quote_line_configurations",
+            "src": {
+              "file": "src/modules/cpq/data/entities.ts",
+              "line": 835
+            }
+          },
+          {
+            "id": "cpq:cpq_inventory_subscription",
+            "table": "cpq_inventory_subscriptions",
+            "src": {
+              "file": "src/modules/cpq/data/entities.ts",
+              "line": 938
+            }
+          },
+          {
+            "id": "cpq:cpq_inventory_subscription_item",
+            "table": "cpq_inventory_subscription_items",
+            "src": {
+              "file": "src/modules/cpq/data/entities.ts",
+              "line": 1070
+            }
+          },
+          {
+            "id": "cpq:cpq_inventory_asset",
+            "table": "cpq_inventory_assets",
+            "src": {
+              "file": "src/modules/cpq/data/entities.ts",
+              "line": 1177
+            }
+          },
+          {
+            "id": "cpq:cpq_order_configuration",
+            "table": "cpq_order_configurations",
+            "src": {
+              "file": "src/modules/cpq/data/entities.ts",
+              "line": 1273
+            }
+          },
+          {
+            "id": "cpq:cpq_order_line_configuration",
+            "table": "cpq_order_line_configurations",
+            "src": {
+              "file": "src/modules/cpq/data/entities.ts",
+              "line": 1325
+            }
+          },
+          {
+            "id": "cpq:cpq_quote_target_subscription",
+            "table": "cpq_quote_target_subscriptions",
+            "src": {
+              "file": "src/modules/cpq/data/entities.ts",
+              "line": 1410
+            }
+          },
+          {
+            "id": "cpq:cpq_subscription_change_log",
+            "table": "cpq_subscription_change_logs",
+            "src": {
+              "file": "src/modules/cpq/data/entities.ts",
+              "line": 1482
+            }
+          },
+          {
+            "id": "cpq:cpq_quote_price_adjustment",
+            "table": "cpq_quote_price_adjustments",
+            "src": {
+              "file": "src/modules/cpq/data/entities.ts",
+              "line": 1569
+            }
+          },
+          {
+            "id": "cpq:cpq_data_centres",
+            "table": "cpq_data_centres",
+            "src": {
+              "file": "src/modules/cpq/migrations/Migration20260220220000_cpq.ts",
+              "line": 6
+            }
+          },
+          {
+            "id": "cpq:cpq_inventory_items",
+            "table": "cpq_inventory_items",
+            "src": {
+              "file": "src/modules/cpq/migrations/Migration20260220220000_cpq.ts",
+              "line": 31
+            }
+          },
+          {
+            "id": "cpq:cpq_workflow_definitions",
+            "table": "cpq_workflow_definitions",
+            "src": {
+              "file": "src/modules/cpq/migrations/Migration20260402000000_cpq_workflows.ts",
+              "line": 6
+            }
+          },
+          {
+            "id": "cpq:cpq_workflow_instances",
+            "table": "cpq_workflow_instances",
+            "src": {
+              "file": "src/modules/cpq/migrations/Migration20260402000000_cpq_workflows.ts",
+              "line": 30
+            }
+          }
+        ],
+        "migrations": {
+          "count": 25,
+          "first": "2026-02-20",
+          "last": "2026-11-27"
+        },
+        "customEntities": 19
+      },
+      "http": {
+        "routes": [
+          {
+            "method": "GET",
+            "path": "/api/cpq/attribute-options",
+            "requireAuth": true,
+            "requireFeatures": [
+              "cpq.quotes.view"
+            ],
+            "hasOpenApi": true,
+            "src": {
+              "file": "src/modules/cpq/api/attribute-options/route.ts",
+              "line": 18
+            }
+          },
+          {
+            "method": "GET",
+            "path": "/api/cpq/bundle-slots",
+            "requireAuth": true,
+            "requireFeatures": [
+              "cpq.specifications.view"
+            ],
+            "hasOpenApi": true,
+            "src": {
+              "file": "src/modules/cpq/api/bundle-slots/route.ts",
+              "line": 17
+            }
+          },
+          {
+            "method": "POST",
+            "path": "/api/cpq/bundle-slots",
+            "requireAuth": true,
+            "requireFeatures": [
+              "cpq.specifications.manage"
+            ],
+            "hasOpenApi": true,
+            "src": {
+              "file": "src/modules/cpq/api/bundle-slots/route.ts",
+              "line": 45
+            }
+          },
+          {
+            "method": "PUT",
+            "path": "/api/cpq/bundle-slots",
+            "requireAuth": true,
+            "requireFeatures": [
+              "cpq.specifications.manage"
+            ],
+            "hasOpenApi": true,
+            "src": {
+              "file": "src/modules/cpq/api/bundle-slots/route.ts",
+              "line": 68
+            }
+          },
+          {
+            "method": "DELETE",
+            "path": "/api/cpq/bundle-slots",
+            "requireAuth": true,
+            "requireFeatures": [
+              "cpq.specifications.manage"
+            ],
+            "hasOpenApi": true,
+            "src": {
+              "file": "src/modules/cpq/api/bundle-slots/route.ts",
+              "line": 95
+            }
+          },
+          {
+            "method": "GET",
+            "path": "/api/cpq/bundle-tree",
+            "requireAuth": true,
+            "requireFeatures": [
+              "cpq.offerings.view"
+            ],
+            "hasOpenApi": true,
+            "src": {
+              "file": "src/modules/cpq/api/bundle-tree/route.ts",
+              "line": 12
+            }
+          },
+          {
+            "method": "GET",
+            "path": "/api/cpq/inventory/assets",
+            "requireAuth": true,
+            "requireFeatures": [
+              "cpq.inventory.view"
+            ],
+            "hasOpenApi": true,
+            "src": {
+              "file": "src/modules/cpq/api/inventory/assets/route.ts",
+              "line": 19
+            }
+          },
+          {
+            "method": "POST",
+            "path": "/api/cpq/inventory/assets",
+            "requireAuth": true,
+            "requireFeatures": [
+              "cpq.inventory.manage"
+            ],
+            "hasOpenApi": true,
+            "src": {
+              "file": "src/modules/cpq/api/inventory/assets/route.ts",
+              "line": 68
+            }
+          },
+          {
+            "method": "PUT",
+            "path": "/api/cpq/inventory/assets",
+            "requireAuth": true,
+            "requireFeatures": [
+              "cpq.inventory.manage"
+            ],
+            "hasOpenApi": true,
+            "src": {
+              "file": "src/modules/cpq/api/inventory/assets/route.ts",
+              "line": 85
+            }
+          },
+          {
+            "method": "DELETE",
+            "path": "/api/cpq/inventory/assets",
+            "requireAuth": true,
+            "requireFeatures": [
+              "cpq.inventory.manage"
+            ],
+            "hasOpenApi": true,
+            "src": {
+              "file": "src/modules/cpq/api/inventory/assets/route.ts",
+              "line": 103
+            }
+          },
+          {
+            "method": "POST",
+            "path": "/api/cpq/inventory/assets/status",
+            "requireAuth": true,
+            "requireFeatures": [
+              "cpq.inventory.manage"
+            ],
+            "hasOpenApi": true,
+            "src": {
+              "file": "src/modules/cpq/api/inventory/assets/status/route.ts",
+              "line": 12
+            }
+          },
+          {
+            "method": "GET",
+            "path": "/api/cpq/inventory/customer/[customerId]",
+            "requireAuth": true,
+            "requireFeatures": [
+              "cpq.inventory.view"
+            ],
+            "hasOpenApi": true,
+            "src": {
+              "file": "src/modules/cpq/api/inventory/customer/[customerId]/route.ts",
+              "line": 11
+            }
+          },
+          {
+            "method": "GET",
+            "path": "/api/cpq/inventory/customer/[customerId]/parent-items",
+            "requireAuth": true,
+            "requireFeatures": [
+              "cpq.inventory.view"
+            ],
+            "hasOpenApi": true,
+            "src": {
+              "file": "src/modules/cpq/api/inventory/customer/[customerId]/parent-items/route.ts",
+              "line": 11
+            }
+          },
+          {
+            "method": "GET",
+            "path": "/api/cpq/inventory/subscription-items",
+            "requireAuth": true,
+            "requireFeatures": [
+              "cpq.inventory.view"
+            ],
+            "hasOpenApi": true,
+            "src": {
+              "file": "src/modules/cpq/api/inventory/subscription-items/route.ts",
+              "line": 19
+            }
+          },
+          {
+            "method": "POST",
+            "path": "/api/cpq/inventory/subscription-items",
+            "requireAuth": true,
+            "requireFeatures": [
+              "cpq.inventory.manage"
+            ],
+            "hasOpenApi": true,
+            "src": {
+              "file": "src/modules/cpq/api/inventory/subscription-items/route.ts",
+              "line": 51
+            }
+          },
+          {
+            "method": "PUT",
+            "path": "/api/cpq/inventory/subscription-items",
+            "requireAuth": true,
+            "requireFeatures": [
+              "cpq.inventory.manage"
+            ],
+            "hasOpenApi": true,
+            "src": {
+              "file": "src/modules/cpq/api/inventory/subscription-items/route.ts",
+              "line": 69
+            }
+          },
+          {
+            "method": "DELETE",
+            "path": "/api/cpq/inventory/subscription-items",
+            "requireAuth": true,
+            "requireFeatures": [
+              "cpq.inventory.manage"
+            ],
+            "hasOpenApi": true,
+            "src": {
+              "file": "src/modules/cpq/api/inventory/subscription-items/route.ts",
+              "line": 87
+            }
+          },
+          {
+            "method": "GET",
+            "path": "/api/cpq/inventory/subscriptions",
+            "requireAuth": true,
+            "requireFeatures": [
+              "cpq.inventory.view"
+            ],
+            "hasOpenApi": true,
+            "src": {
+              "file": "src/modules/cpq/api/inventory/subscriptions/route.ts",
+              "line": 19
+            }
+          },
+          {
+            "method": "POST",
+            "path": "/api/cpq/inventory/subscriptions",
+            "requireAuth": true,
+            "requireFeatures": [
+              "cpq.inventory.manage"
+            ],
+            "hasOpenApi": true,
+            "src": {
+              "file": "src/modules/cpq/api/inventory/subscriptions/route.ts",
+              "line": 73
+            }
+          },
+          {
+            "method": "PUT",
+            "path": "/api/cpq/inventory/subscriptions",
+            "requireAuth": true,
+            "requireFeatures": [
+              "cpq.inventory.manage"
+            ],
+            "hasOpenApi": true,
+            "src": {
+              "file": "src/modules/cpq/api/inventory/subscriptions/route.ts",
+              "line": 90
+            }
+          },
+          {
+            "method": "DELETE",
+            "path": "/api/cpq/inventory/subscriptions",
+            "requireAuth": true,
+            "requireFeatures": [
+              "cpq.inventory.manage"
+            ],
+            "hasOpenApi": true,
+            "src": {
+              "file": "src/modules/cpq/api/inventory/subscriptions/route.ts",
+              "line": 108
+            }
+          },
+          {
+            "method": "GET",
+            "path": "/api/cpq/inventory/subscriptions/[subscriptionId]/change-log",
+            "requireAuth": true,
+            "requireFeatures": [
+              "cpq.arc.changelog.view"
+            ],
+            "hasOpenApi": true,
+            "src": {
+              "file": "src/modules/cpq/api/inventory/subscriptions/[subscriptionId]/change-log/route.ts",
+              "line": 20
+            }
+          },
+          {
+            "method": "POST",
+            "path": "/api/cpq/inventory/subscriptions/actions",
+            "requireAuth": true,
+            "requireFeatures": [
+              "cpq.inventory.manage"
+            ],
+            "hasOpenApi": true,
+            "src": {
+              "file": "src/modules/cpq/api/inventory/subscriptions/actions/route.ts",
+              "line": 20
+            }
+          },
+          {
+            "method": "GET",
+            "path": "/api/cpq/inventory/subscriptions/expiring",
+            "requireAuth": true,
+            "requireFeatures": [
+              "cpq.inventory.view"
+            ],
+            "hasOpenApi": true,
+            "src": {
+              "file": "src/modules/cpq/api/inventory/subscriptions/expiring/route.ts",
+              "line": 19
+            }
+          },
+          {
+            "method": "POST",
+            "path": "/api/cpq/inventory/subscriptions/status",
+            "requireAuth": true,
+            "requireFeatures": [
+              "cpq.inventory.manage"
+            ],
+            "hasOpenApi": true,
+            "src": {
+              "file": "src/modules/cpq/api/inventory/subscriptions/status/route.ts",
+              "line": 12
+            }
+          },
+          {
+            "method": "GET",
+            "path": "/api/cpq/offering-components",
+            "requireAuth": true,
+            "requireFeatures": [
+              "cpq.offerings.view"
+            ],
+            "hasOpenApi": true,
+            "src": {
+              "file": "src/modules/cpq/api/offering-components/route.ts",
+              "line": 17
+            }
+          },
+          {
+            "method": "POST",
+            "path": "/api/cpq/offering-components",
+            "requireAuth": true,
+            "requireFeatures": [
+              "cpq.offerings.manage"
+            ],
+            "hasOpenApi": true,
+            "src": {
+              "file": "src/modules/cpq/api/offering-components/route.ts",
+              "line": 42
+            }
+          },
+          {
+            "method": "PUT",
+            "path": "/api/cpq/offering-components",
+            "requireAuth": true,
+            "requireFeatures": [
+              "cpq.offerings.manage"
+            ],
+            "hasOpenApi": true,
+            "src": {
+              "file": "src/modules/cpq/api/offering-components/route.ts",
+              "line": 65
+            }
+          },
+          {
+            "method": "DELETE",
+            "path": "/api/cpq/offering-components",
+            "requireAuth": true,
+            "requireFeatures": [
+              "cpq.offerings.manage"
+            ],
+            "hasOpenApi": true,
+            "src": {
+              "file": "src/modules/cpq/api/offering-components/route.ts",
+              "line": 89
+            }
+          },
+          {
+            "method": "GET",
+            "path": "/api/cpq/orders",
+            "requireAuth": true,
+            "requireFeatures": [
+              "cpq.orders.view"
+            ],
+            "hasOpenApi": true,
+            "src": {
+              "file": "src/modules/cpq/api/orders/route.ts",
+              "line": 44
+            }
+          },
+          {
+            "method": "POST",
+            "path": "/api/cpq/orders",
+            "requireAuth": true,
+            "requireFeatures": [
+              "cpq.orders.manage"
+            ],
+            "hasOpenApi": true,
+            "src": {
+              "file": "src/modules/cpq/api/orders/route.ts",
+              "line": 16
+            }
+          },
+          {
+            "method": "GET",
+            "path": "/api/cpq/orders/[orderId]",
+            "requireAuth": true,
+            "requireFeatures": [
+              "cpq.orders.view"
+            ],
+            "hasOpenApi": true,
+            "src": {
+              "file": "src/modules/cpq/api/orders/[orderId]/route.ts",
+              "line": 14
+            }
+          },
+          {
+            "method": "POST",
+            "path": "/api/cpq/orders/[orderId]/activate",
+            "requireAuth": true,
+            "requireFeatures": [
+              "cpq.orders.manage"
+            ],
+            "hasOpenApi": true,
+            "src": {
+              "file": "src/modules/cpq/api/orders/[orderId]/activate/route.ts",
+              "line": 15
+            }
+          },
+          {
+            "method": "POST",
+            "path": "/api/cpq/orders/[orderId]/status",
+            "requireAuth": true,
+            "requireFeatures": [
+              "cpq.orders.manage"
+            ],
+            "hasOpenApi": true,
+            "src": {
+              "file": "src/modules/cpq/api/orders/[orderId]/status/route.ts",
+              "line": 15
+            }
+          },
+          {
+            "method": "GET",
+            "path": "/api/cpq/price-rules",
+            "requireAuth": true,
+            "requireFeatures": [
+              "cpq.pricing.view"
+            ],
+            "hasOpenApi": true,
+            "src": {
+              "file": "src/modules/cpq/api/price-rules/route.ts",
+              "line": 40
+            }
+          },
+          {
+            "method": "POST",
+            "path": "/api/cpq/price-rules",
+            "requireAuth": true,
+            "requireFeatures": [
+              "cpq.pricing.manage"
+            ],
+            "hasOpenApi": true,
+            "src": {
+              "file": "src/modules/cpq/api/price-rules/route.ts",
+              "line": 136
+            }
+          },
+          {
+            "method": "PUT",
+            "path": "/api/cpq/price-rules",
+            "requireAuth": true,
+            "requireFeatures": [
+              "cpq.pricing.manage"
+            ],
+            "hasOpenApi": true,
+            "src": {
+              "file": "src/modules/cpq/api/price-rules/route.ts",
+              "line": 175
+            }
+          },
+          {
+            "method": "DELETE",
+            "path": "/api/cpq/price-rules",
+            "requireAuth": true,
+            "requireFeatures": [
+              "cpq.pricing.manage"
+            ],
+            "hasOpenApi": true,
+            "src": {
+              "file": "src/modules/cpq/api/price-rules/route.ts",
+              "line": 215
+            }
+          },
+          {
+            "method": "GET",
+            "path": "/api/cpq/pricing-table-entries",
+            "requireAuth": true,
+            "requireFeatures": [
+              "cpq.pricing.view"
+            ],
+            "hasOpenApi": true,
+            "src": {
+              "file": "src/modules/cpq/api/pricing-table-entries/route.ts",
+              "line": 32
+            }
+          },
+          {
+            "method": "POST",
+            "path": "/api/cpq/pricing-table-entries",
+            "requireAuth": true,
+            "requireFeatures": [
+              "cpq.pricing.manage"
+            ],
+            "hasOpenApi": true,
+            "src": {
+              "file": "src/modules/cpq/api/pricing-table-entries/route.ts",
+              "line": 70
+            }
+          },
+          {
+            "method": "PUT",
+            "path": "/api/cpq/pricing-table-entries",
+            "requireAuth": true,
+            "requireFeatures": [
+              "cpq.pricing.manage"
+            ],
+            "hasOpenApi": true,
+            "src": {
+              "file": "src/modules/cpq/api/pricing-table-entries/route.ts",
+              "line": 115
+            }
+          },
+          {
+            "method": "DELETE",
+            "path": "/api/cpq/pricing-table-entries",
+            "requireAuth": true,
+            "requireFeatures": [
+              "cpq.pricing.manage"
+            ],
+            "hasOpenApi": true,
+            "src": {
+              "file": "src/modules/cpq/api/pricing-table-entries/route.ts",
+              "line": 144
+            }
+          },
+          {
+            "method": "GET",
+            "path": "/api/cpq/pricing-tables",
+            "requireAuth": true,
+            "requireFeatures": [
+              "cpq.pricing.view"
+            ],
+            "hasOpenApi": true,
+            "src": {
+              "file": "src/modules/cpq/api/pricing-tables/route.ts",
+              "line": 16
+            }
+          },
+          {
+            "method": "POST",
+            "path": "/api/cpq/pricing-tables",
+            "requireAuth": true,
+            "requireFeatures": [
+              "cpq.pricing.manage"
+            ],
+            "hasOpenApi": true,
+            "src": {
+              "file": "src/modules/cpq/api/pricing-tables/route.ts",
+              "line": 116
+            }
+          },
+          {
+            "method": "PUT",
+            "path": "/api/cpq/pricing-tables",
+            "requireAuth": true,
+            "requireFeatures": [
+              "cpq.pricing.manage"
+            ],
+            "hasOpenApi": true,
+            "src": {
+              "file": "src/modules/cpq/api/pricing-tables/route.ts",
+              "line": 151
+            }
+          },
+          {
+            "method": "DELETE",
+            "path": "/api/cpq/pricing-tables",
+            "requireAuth": true,
+            "requireFeatures": [
+              "cpq.pricing.manage"
+            ],
+            "hasOpenApi": true,
+            "src": {
+              "file": "src/modules/cpq/api/pricing-tables/route.ts",
+              "line": 187
+            }
+          },
+          {
+            "method": "GET",
+            "path": "/api/cpq/product-attributes",
+            "requireAuth": true,
+            "requireFeatures": [
+              "cpq.products.view"
+            ],
+            "hasOpenApi": true,
+            "src": {
+              "file": "src/modules/cpq/api/product-attributes/route.ts",
+              "line": 47
+            }
+          },
+          {
+            "method": "POST",
+            "path": "/api/cpq/product-attributes",
+            "requireAuth": true,
+            "requireFeatures": [
+              "cpq.products.manage"
+            ],
+            "hasOpenApi": true,
+            "src": {
+              "file": "src/modules/cpq/api/product-attributes/route.ts",
+              "line": 84
+            }
+          },
+          {
+            "method": "PUT",
+            "path": "/api/cpq/product-attributes",
+            "requireAuth": true,
+            "requireFeatures": [
+              "cpq.products.manage"
+            ],
+            "hasOpenApi": true,
+            "src": {
+              "file": "src/modules/cpq/api/product-attributes/route.ts",
+              "line": 116
+            }
+          },
+          {
+            "method": "DELETE",
+            "path": "/api/cpq/product-attributes",
+            "requireAuth": true,
+            "requireFeatures": [
+              "cpq.products.manage"
+            ],
+            "hasOpenApi": true,
+            "src": {
+              "file": "src/modules/cpq/api/product-attributes/route.ts",
+              "line": 142
+            }
+          },
+          {
+            "method": "GET",
+            "path": "/api/cpq/product-charges",
+            "requireAuth": true,
+            "requireFeatures": [
+              "cpq.products.view"
+            ],
+            "hasOpenApi": true,
+            "src": {
+              "file": "src/modules/cpq/api/product-charges/route.ts",
+              "line": 18
+            }
+          },
+          {
+            "method": "POST",
+            "path": "/api/cpq/product-charges",
+            "requireAuth": true,
+            "requireFeatures": [
+              "cpq.products.manage"
+            ],
+            "hasOpenApi": true,
+            "src": {
+              "file": "src/modules/cpq/api/product-charges/route.ts",
+              "line": 77
+            }
+          },
+          {
+            "method": "PUT",
+            "path": "/api/cpq/product-charges",
+            "requireAuth": true,
+            "requireFeatures": [
+              "cpq.products.manage"
+            ],
+            "hasOpenApi": true,
+            "src": {
+              "file": "src/modules/cpq/api/product-charges/route.ts",
+              "line": 136
+            }
+          },
+          {
+            "method": "DELETE",
+            "path": "/api/cpq/product-charges",
+            "requireAuth": true,
+            "requireFeatures": [
+              "cpq.products.manage"
+            ],
+            "hasOpenApi": true,
+            "src": {
+              "file": "src/modules/cpq/api/product-charges/route.ts",
+              "line": 211
+            }
+          },
+          {
+            "method": "GET",
+            "path": "/api/cpq/product-offerings",
+            "requireAuth": true,
+            "requireFeatures": [
+              "cpq.offerings.view"
+            ],
+            "hasOpenApi": true,
+            "src": {
+              "file": "src/modules/cpq/api/product-offerings/route.ts",
+              "line": 16
+            }
+          },
+          {
+            "method": "POST",
+            "path": "/api/cpq/product-offerings",
+            "requireAuth": true,
+            "requireFeatures": [
+              "cpq.offerings.manage"
+            ],
+            "hasOpenApi": true,
+            "src": {
+              "file": "src/modules/cpq/api/product-offerings/route.ts",
+              "line": 227
+            }
+          },
+          {
+            "method": "PUT",
+            "path": "/api/cpq/product-offerings",
+            "requireAuth": true,
+            "requireFeatures": [
+              "cpq.offerings.manage"
+            ],
+            "hasOpenApi": true,
+            "src": {
+              "file": "src/modules/cpq/api/product-offerings/route.ts",
+              "line": 289
+            }
+          },
+          {
+            "method": "DELETE",
+            "path": "/api/cpq/product-offerings",
+            "requireAuth": true,
+            "requireFeatures": [
+              "cpq.offerings.manage"
+            ],
+            "hasOpenApi": true,
+            "src": {
+              "file": "src/modules/cpq/api/product-offerings/route.ts",
+              "line": 355
+            }
+          },
+          {
+            "method": "GET",
+            "path": "/api/cpq/product-relationships",
+            "requireAuth": true,
+            "requireFeatures": [
+              "cpq.specifications.view"
+            ],
+            "hasOpenApi": true,
+            "src": {
+              "file": "src/modules/cpq/api/product-relationships/route.ts",
+              "line": 16
+            }
+          },
+          {
+            "method": "POST",
+            "path": "/api/cpq/product-relationships",
+            "requireAuth": true,
+            "requireFeatures": [
+              "cpq.specifications.manage"
+            ],
+            "hasOpenApi": true,
+            "src": {
+              "file": "src/modules/cpq/api/product-relationships/route.ts",
+              "line": 66
+            }
+          },
+          {
+            "method": "PUT",
+            "path": "/api/cpq/product-relationships",
+            "requireAuth": true,
+            "requireFeatures": [
+              "cpq.specifications.manage"
+            ],
+            "hasOpenApi": true,
+            "src": {
+              "file": "src/modules/cpq/api/product-relationships/route.ts",
+              "line": 103
+            }
+          },
+          {
+            "method": "DELETE",
+            "path": "/api/cpq/product-relationships",
+            "requireAuth": true,
+            "requireFeatures": [
+              "cpq.specifications.manage"
+            ],
+            "hasOpenApi": true,
+            "src": {
+              "file": "src/modules/cpq/api/product-relationships/route.ts",
+              "line": 141
+            }
+          },
+          {
+            "method": "GET",
+            "path": "/api/cpq/product-specifications",
+            "requireAuth": true,
+            "requireFeatures": [
+              "cpq.specifications.view"
+            ],
+            "hasOpenApi": true,
+            "src": {
+              "file": "src/modules/cpq/api/product-specifications/route.ts",
+              "line": 17
+            }
+          },
+          {
+            "method": "POST",
+            "path": "/api/cpq/product-specifications",
+            "requireAuth": true,
+            "requireFeatures": [
+              "cpq.specifications.manage"
+            ],
+            "hasOpenApi": true,
+            "src": {
+              "file": "src/modules/cpq/api/product-specifications/route.ts",
+              "line": 198
+            }
+          },
+          {
+            "method": "PUT",
+            "path": "/api/cpq/product-specifications",
+            "requireAuth": true,
+            "requireFeatures": [
+              "cpq.specifications.manage"
+            ],
+            "hasOpenApi": true,
+            "src": {
+              "file": "src/modules/cpq/api/product-specifications/route.ts",
+              "line": 286
+            }
+          },
+          {
+            "method": "DELETE",
+            "path": "/api/cpq/product-specifications",
+            "requireAuth": true,
+            "requireFeatures": [
+              "cpq.specifications.manage"
+            ],
+            "hasOpenApi": true,
+            "src": {
+              "file": "src/modules/cpq/api/product-specifications/route.ts",
+              "line": 329
+            }
+          },
+          {
+            "method": "GET",
+            "path": "/api/cpq/quotes",
+            "requireAuth": true,
+            "requireFeatures": [
+              "cpq.quotes.view"
+            ],
+            "hasOpenApi": true,
+            "src": {
+              "file": "src/modules/cpq/api/quotes/route.ts",
+              "line": 44
+            }
+          },
+          {
+            "method": "POST",
+            "path": "/api/cpq/quotes",
+            "requireAuth": true,
+            "requireFeatures": [
+              "cpq.quotes.manage"
+            ],
+            "hasOpenApi": true,
+            "src": {
+              "file": "src/modules/cpq/api/quotes/route.ts",
+              "line": 27
+            }
+          },
+          {
+            "method": "GET",
+            "path": "/api/cpq/quotes/[quoteId]",
+            "requireAuth": true,
+            "requireFeatures": [
+              "cpq.quotes.view"
+            ],
+            "hasOpenApi": true,
+            "src": {
+              "file": "src/modules/cpq/api/quotes/[quoteId]/route.ts",
+              "line": 21
+            }
+          },
+          {
+            "method": "PATCH",
+            "path": "/api/cpq/quotes/[quoteId]",
+            "requireAuth": true,
+            "requireFeatures": [
+              "cpq.quotes.manage"
+            ],
+            "hasOpenApi": true,
+            "src": {
+              "file": "src/modules/cpq/api/quotes/[quoteId]/route.ts",
+              "line": 42
+            }
+          },
+          {
+            "method": "DELETE",
+            "path": "/api/cpq/quotes/[quoteId]",
+            "requireAuth": true,
+            "requireFeatures": [
+              "cpq.quotes.manage"
+            ],
+            "hasOpenApi": true,
+            "src": {
+              "file": "src/modules/cpq/api/quotes/[quoteId]/route.ts",
+              "line": 70
+            }
+          },
+          {
+            "method": "POST",
+            "path": "/api/cpq/quotes/[quoteId]/cancel-meta",
+            "requireAuth": true,
+            "requireFeatures": [
+              "cpq.arc.cancel.manage"
+            ],
+            "hasOpenApi": true,
+            "src": {
+              "file": "src/modules/cpq/api/quotes/[quoteId]/cancel-meta/route.ts",
+              "line": 19
+            }
+          },
+          {
+            "method": "POST",
+            "path": "/api/cpq/quotes/[quoteId]/clone",
+            "requireAuth": true,
+            "requireFeatures": [
+              "cpq.quotes.manage"
+            ],
+            "hasOpenApi": true,
+            "src": {
+              "file": "src/modules/cpq/api/quotes/[quoteId]/clone/route.ts",
+              "line": 12
+            }
+          },
+          {
+            "method": "POST",
+            "path": "/api/cpq/quotes/[quoteId]/items",
+            "requireAuth": true,
+            "requireFeatures": [
+              "cpq.quotes.manage"
+            ],
+            "hasOpenApi": true,
+            "src": {
+              "file": "src/modules/cpq/api/quotes/[quoteId]/items/route.ts",
+              "line": 14
+            }
+          },
+          {
+            "method": "PUT",
+            "path": "/api/cpq/quotes/[quoteId]/items/[lineId]",
+            "requireAuth": true,
+            "requireFeatures": [
+              "cpq.quotes.manage"
+            ],
+            "hasOpenApi": true,
+            "src": {
+              "file": "src/modules/cpq/api/quotes/[quoteId]/items/[lineId]/route.ts",
+              "line": 16
+            }
+          },
+          {
+            "method": "DELETE",
+            "path": "/api/cpq/quotes/[quoteId]/items/[lineId]",
+            "requireAuth": true,
+            "requireFeatures": [
+              "cpq.quotes.manage"
+            ],
+            "hasOpenApi": true,
+            "src": {
+              "file": "src/modules/cpq/api/quotes/[quoteId]/items/[lineId]/route.ts",
+              "line": 53
+            }
+          },
+          {
+            "method": "POST",
+            "path": "/api/cpq/quotes/[quoteId]/items/[lineId]/restore",
+            "requireAuth": true,
+            "requireFeatures": [
+              "cpq.quotes.manage"
+            ],
+            "hasOpenApi": true,
+            "src": {
+              "file": "src/modules/cpq/api/quotes/[quoteId]/items/[lineId]/restore/route.ts",
+              "line": 14
+            }
+          },
+          {
+            "method": "POST",
+            "path": "/api/cpq/quotes/[quoteId]/merge-meta",
+            "requireAuth": true,
+            "requireFeatures": [
+              "cpq.arc.renew.manage"
+            ],
+            "hasOpenApi": true,
+            "src": {
+              "file": "src/modules/cpq/api/quotes/[quoteId]/merge-meta/route.ts",
+              "line": 19
+            }
+          },
+          {
+            "method": "GET",
+            "path": "/api/cpq/quotes/[quoteId]/price-adjustments",
+            "requireAuth": true,
+            "requireFeatures": [
+              "cpq.quotes.view"
+            ],
+            "hasOpenApi": true,
+            "src": {
+              "file": "src/modules/cpq/api/quotes/[quoteId]/price-adjustments/route.ts",
+              "line": 18
+            }
+          },
+          {
+            "method": "POST",
+            "path": "/api/cpq/quotes/[quoteId]/price-adjustments",
+            "requireAuth": true,
+            "requireFeatures": [
+              "cpq.quotes.manage",
+              "cpq.quotes.adjust_price"
+            ],
+            "hasOpenApi": true,
+            "src": {
+              "file": "src/modules/cpq/api/quotes/[quoteId]/price-adjustments/route.ts",
+              "line": 29
+            }
+          },
+          {
+            "method": "PATCH",
+            "path": "/api/cpq/quotes/[quoteId]/price-adjustments/[adjustmentId]",
+            "requireAuth": true,
+            "requireFeatures": [
+              "cpq.quotes.manage",
+              "cpq.quotes.adjust_price"
+            ],
+            "hasOpenApi": true,
+            "src": {
+              "file": "src/modules/cpq/api/quotes/[quoteId]/price-adjustments/[adjustmentId]/route.ts",
+              "line": 17
+            }
+          },
+          {
+            "method": "DELETE",
+            "path": "/api/cpq/quotes/[quoteId]/price-adjustments/[adjustmentId]",
+            "requireAuth": true,
+            "requireFeatures": [
+              "cpq.quotes.manage",
+              "cpq.quotes.adjust_price"
+            ],
+            "hasOpenApi": true,
+            "src": {
+              "file": "src/modules/cpq/api/quotes/[quoteId]/price-adjustments/[adjustmentId]/route.ts",
+              "line": 27
+            }
+          },
+          {
+            "method": "POST",
+            "path": "/api/cpq/quotes/[quoteId]/price-adjustments/preview",
+            "requireAuth": true,
+            "requireFeatures": [
+              "cpq.quotes.manage",
+              "cpq.quotes.adjust_price"
+            ],
+            "hasOpenApi": true,
+            "src": {
+              "file": "src/modules/cpq/api/quotes/[quoteId]/price-adjustments/preview/route.ts",
+              "line": 10
+            }
+          },
+          {
+            "method": "PUT",
+            "path": "/api/cpq/quotes/[quoteId]/price-adjustments/target",
+            "requireAuth": true,
+            "requireFeatures": [
+              "cpq.quotes.manage",
+              "cpq.quotes.adjust_price"
+            ],
+            "hasOpenApi": true,
+            "src": {
+              "file": "src/modules/cpq/api/quotes/[quoteId]/price-adjustments/target/route.ts",
+              "line": 16
+            }
+          },
+          {
+            "method": "POST",
+            "path": "/api/cpq/quotes/[quoteId]/price-adjustments/target/preview",
+            "requireAuth": true,
+            "requireFeatures": [
+              "cpq.quotes.manage",
+              "cpq.quotes.adjust_price"
+            ],
+            "hasOpenApi": true,
+            "src": {
+              "file": "src/modules/cpq/api/quotes/[quoteId]/price-adjustments/target/preview/route.ts",
+              "line": 12
+            }
+          },
+          {
+            "method": "POST",
+            "path": "/api/cpq/quotes/[quoteId]/recalculate",
+            "requireAuth": true,
+            "requireFeatures": [
+              "cpq.quotes.manage"
+            ],
+            "hasOpenApi": true,
+            "src": {
+              "file": "src/modules/cpq/api/quotes/[quoteId]/recalculate/route.ts",
+              "line": 18
+            }
+          },
+          {
+            "method": "POST",
+            "path": "/api/cpq/quotes/[quoteId]/status",
+            "requireAuth": true,
+            "requireFeatures": [
+              "cpq.quotes.manage"
+            ],
+            "hasOpenApi": true,
+            "src": {
+              "file": "src/modules/cpq/api/quotes/[quoteId]/status/route.ts",
+              "line": 15
+            }
+          },
+          {
+            "method": "GET",
+            "path": "/api/cpq/quotes/[quoteId]/target-subscriptions",
+            "requireAuth": true,
+            "requireFeatures": [
+              "cpq.quotes.view"
+            ],
+            "hasOpenApi": true,
+            "src": {
+              "file": "src/modules/cpq/api/quotes/[quoteId]/target-subscriptions/route.ts",
+              "line": 23
+            }
+          },
+          {
+            "method": "POST",
+            "path": "/api/cpq/quotes/[quoteId]/target-subscriptions",
+            "requireAuth": true,
+            "requireFeatures": [
+              "cpq.quotes.manage"
+            ],
+            "hasOpenApi": true,
+            "src": {
+              "file": "src/modules/cpq/api/quotes/[quoteId]/target-subscriptions/route.ts",
+              "line": 41
+            }
+          },
+          {
+            "method": "PATCH",
+            "path": "/api/cpq/quotes/[quoteId]/target-subscriptions/[targetId]",
+            "requireAuth": true,
+            "requireFeatures": [
+              "cpq.quotes.manage"
+            ],
+            "hasOpenApi": true,
+            "src": {
+              "file": "src/modules/cpq/api/quotes/[quoteId]/target-subscriptions/[targetId]/route.ts",
+              "line": 24
+            }
+          },
+          {
+            "method": "DELETE",
+            "path": "/api/cpq/quotes/[quoteId]/target-subscriptions/[targetId]",
+            "requireAuth": true,
+            "requireFeatures": [
+              "cpq.quotes.manage"
+            ],
+            "hasOpenApi": true,
+            "src": {
+              "file": "src/modules/cpq/api/quotes/[quoteId]/target-subscriptions/[targetId]/route.ts",
+              "line": 53
+            }
+          },
+          {
+            "method": "GET",
+            "path": "/api/cpq/quotes/attributes",
+            "requireAuth": true,
+            "requireFeatures": [
+              "cpq.quotes.view"
+            ],
+            "hasOpenApi": true,
+            "src": {
+              "file": "src/modules/cpq/api/quotes/attributes/route.ts",
+              "line": 13
+            }
+          },
+          {
+            "method": "POST",
+            "path": "/api/cpq/quotes/from-subscription",
+            "requireAuth": true,
+            "requireFeatures": [
+              "cpq.quotes.manage"
+            ],
+            "hasOpenApi": true,
+            "src": {
+              "file": "src/modules/cpq/api/quotes/from-subscription/route.ts",
+              "line": 28
+            }
+          },
+          {
+            "method": "POST",
+            "path": "/api/cpq/quotes/price",
+            "requireAuth": true,
+            "requireFeatures": [
+              "cpq.quotes.view"
+            ],
+            "hasOpenApi": true,
+            "src": {
+              "file": "src/modules/cpq/api/quotes/price/route.ts",
+              "line": 17
+            }
+          },
+          {
+            "method": "POST",
+            "path": "/api/cpq/quotes/validate-relationships",
+            "requireAuth": true,
+            "requireFeatures": [
+              "cpq.quotes.view"
+            ],
+            "hasOpenApi": true,
+            "src": {
+              "file": "src/modules/cpq/api/quotes/validate-relationships/route.ts",
+              "line": 18
+            }
+          },
+          {
+            "method": "GET",
+            "path": "/api/cpq/wizards",
+            "requireAuth": true,
+            "requireFeatures": [
+              "cpq.wizards.view"
+            ],
+            "hasOpenApi": true,
+            "src": {
+              "file": "src/modules/cpq/api/wizards/route.ts",
+              "line": 20
+            }
+          },
+          {
+            "method": "POST",
+            "path": "/api/cpq/wizards",
+            "requireAuth": true,
+            "requireFeatures": [
+              "cpq.wizards.manage"
+            ],
+            "hasOpenApi": true,
+            "src": {
+              "file": "src/modules/cpq/api/wizards/route.ts",
+              "line": 68
+            }
+          },
+          {
+            "method": "PUT",
+            "path": "/api/cpq/wizards",
+            "requireAuth": true,
+            "requireFeatures": [
+              "cpq.wizards.manage"
+            ],
+            "hasOpenApi": true,
+            "src": {
+              "file": "src/modules/cpq/api/wizards/route.ts",
+              "line": 89
+            }
+          },
+          {
+            "method": "DELETE",
+            "path": "/api/cpq/wizards",
+            "requireAuth": true,
+            "requireFeatures": [
+              "cpq.wizards.manage"
+            ],
+            "hasOpenApi": true,
+            "src": {
+              "file": "src/modules/cpq/api/wizards/route.ts",
+              "line": 113
+            }
+          },
+          {
+            "method": "GET",
+            "path": "/api/cpq/wizards/resolve",
+            "requireAuth": true,
+            "requireFeatures": [
+              "cpq.wizards.view"
+            ],
+            "hasOpenApi": true,
+            "src": {
+              "file": "src/modules/cpq/api/wizards/resolve/route.ts",
+              "line": 12
+            }
+          }
+        ],
+        "legacyRouteFiles": 0,
+        "authResolved": 1
+      },
+      "security": {
+        "aclFeatures": [
+          "cpq.quotes.adjust_price",
+          "cpq.quotes.view",
+          "cpq.quotes.manage",
+          "cpq.pricing.view",
+          "cpq.pricing.manage",
+          "cpq.products.view",
+          "cpq.products.manage",
+          "cpq.specifications.view",
+          "cpq.specifications.manage",
+          "cpq.offerings.view",
+          "cpq.offerings.manage",
+          "cpq.wizards.view",
+          "cpq.wizards.manage",
+          "cpq.orders.view",
+          "cpq.orders.manage",
+          "cpq.inventory.view",
+          "cpq.inventory.manage",
+          "cpq.arc.amend.manage",
+          "cpq.arc.renew.manage",
+          "cpq.arc.cancel.manage",
+          "cpq.arc.changelog.view"
+        ],
+        "setupDefaultRoleFeatures": true
+      },
+      "events": {
+        "emits": [
+          {
+            "id": "cpq.subscription.activated",
+            "src": {
+              "file": "src/modules/cpq/events.ts",
+              "line": 41
+            }
+          },
+          {
+            "id": "cpq.subscription.amended",
+            "src": {
+              "file": "src/modules/cpq/events.ts",
+              "line": 71
+            }
+          },
+          {
+            "id": "cpq.subscription.renewed",
+            "src": {
+              "file": "src/modules/cpq/events.ts",
+              "line": 78
+            }
+          },
+          {
+            "id": "cpq.subscription.merged",
+            "src": {
+              "file": "src/modules/cpq/events.ts",
+              "line": 85
+            }
+          },
+          {
+            "id": "cpq.subscription.cancelled",
+            "src": {
+              "file": "src/modules/cpq/events.ts",
+              "line": 92
+            }
+          },
+          {
+            "id": "cpq.subscription.superseded",
+            "src": {
+              "file": "src/modules/cpq/events.ts",
+              "line": 99
+            }
+          },
+          {
+            "id": "cpq.subscription_item.status_changed",
+            "src": {
+              "file": "src/modules/cpq/events.ts",
+              "line": 116
+            }
+          },
+          {
+            "id": "cpq.subscription.terminated",
+            "src": {
+              "file": "src/modules/cpq/events.ts",
+              "line": 139
+            }
+          },
+          {
+            "id": "cpq.quote.pricing_changed",
+            "src": {
+              "file": "src/modules/cpq/events.ts",
+              "line": 163
+            }
+          },
+          {
+            "id": "cpq.quote.status_changed",
+            "src": {
+              "file": "src/modules/cpq/events.ts",
+              "line": 171
+            }
+          }
+        ],
+        "subscribes": [
+          {
+            "event": "cpq.subscription.amended",
+            "src": {
+              "file": "src/modules/cpq/subscribers/subscription-amended-log.ts",
+              "line": 2
+            }
+          },
+          {
+            "event": "cpq.subscription.cancelled",
+            "src": {
+              "file": "src/modules/cpq/subscribers/subscription-cancelled-log.ts",
+              "line": 2
+            }
+          },
+          {
+            "event": "cpq.subscription.merged",
+            "src": {
+              "file": "src/modules/cpq/subscribers/subscription-merged-log.ts",
+              "line": 2
+            }
+          },
+          {
+            "event": "cpq.subscription.renewed",
+            "src": {
+              "file": "src/modules/cpq/subscribers/subscription-renewed-log.ts",
+              "line": 2
+            }
+          },
+          {
+            "event": "cpq.subscription.superseded",
+            "src": {
+              "file": "src/modules/cpq/subscribers/subscription-superseded-log.ts",
+              "line": 2
+            }
+          }
+        ]
+      },
+      "ui": {
+        "backendPages": [
+          {
+            "path": "/backend/cpq/inventory",
+            "requireFeatures": [
+              "cpq.inventory.view"
+            ]
+          },
+          {
+            "path": "/backend/cpq/inventory/assets/[id]",
+            "requireFeatures": [
+              "cpq.inventory.view"
+            ]
+          },
+          {
+            "path": "/backend/cpq/inventory/subscriptions/[id]",
+            "requireFeatures": [
+              "cpq.inventory.view"
+            ]
+          },
+          {
+            "path": "/backend/cpq/offerings",
+            "requireFeatures": [
+              "cpq.offerings.view"
+            ]
+          },
+          {
+            "path": "/backend/cpq/offerings/[id]",
+            "requireFeatures": []
+          },
+          {
+            "path": "/backend/cpq/orders",
+            "requireFeatures": [
+              "cpq.orders.view"
+            ]
+          },
+          {
+            "path": "/backend/cpq/orders/[id]",
+            "requireFeatures": []
+          },
+          {
+            "path": "/backend/cpq/price-rules",
+            "requireFeatures": [
+              "cpq.pricing.view"
+            ]
+          },
+          {
+            "path": "/backend/cpq/price-rules/[id]",
+            "requireFeatures": [
+              "cpq.pricing.view"
+            ]
+          },
+          {
+            "path": "/backend/cpq/pricing",
+            "requireFeatures": [
+              "cpq.pricing.view"
+            ]
+          },
+          {
+            "path": "/backend/cpq/pricing/[id]",
+            "requireFeatures": []
+          },
+          {
+            "path": "/backend/cpq/quotes",
+            "requireFeatures": [
+              "cpq.quotes.view"
+            ]
+          },
+          {
+            "path": "/backend/cpq/quotes/[id]",
+            "requireFeatures": []
+          },
+          {
+            "path": "/backend/cpq/specifications",
+            "requireFeatures": [
+              "cpq.specifications.view"
+            ]
+          },
+          {
+            "path": "/backend/cpq/specifications/[id]",
+            "requireFeatures": []
+          },
+          {
+            "path": "/backend/cpq/wizards",
+            "requireFeatures": [
+              "cpq.wizards.view"
+            ]
+          },
+          {
+            "path": "/backend/cpq/wizards/[definitionCode]",
+            "requireFeatures": []
+          },
+          {
+            "path": "/backend/cpq/wizards/[definitionCode]/detail",
+            "requireFeatures": []
+          }
+        ],
+        "frontendPages": [],
+        "widgets": 4,
+        "extensionHosts": 31
+      },
+      "background": {
+        "workers": [
+          {
+            "queue": "cpq-inventory-status-schedule"
+          }
+        ],
+        "cli": [
+          "seed",
+          "seed-price-adjustments",
+          "status-schedule"
+        ]
+      },
+      "ai": {
+        "tools": [
+          "cpq.calculate_price",
+          "cpq.get_asset",
+          "cpq.get_bundle_tree",
+          "cpq.get_configurable_attributes",
+          "cpq.get_customer_inventory",
+          "cpq.get_offering",
+          "cpq.get_order",
+          "cpq.get_quote",
+          "cpq.get_specification",
+          "cpq.get_subscription",
+          "cpq.get_subscription_change_log",
+          "cpq.list_assets",
+          "cpq.list_expiring_subscriptions",
+          "cpq.list_offerings",
+          "cpq.list_orders",
+          "cpq.list_price_rules",
+          "cpq.list_quotes",
+          "cpq.list_specifications",
+          "cpq.list_subscriptions",
+          "cpq.validate_configuration"
+        ],
+        "agents": [
+          "cpq.catalog_assistant",
+          "cpq.quoting_assistant"
+        ]
+      },
+      "config": {
+        "credentials": [],
+        "env": []
+      },
+      "network": {
+        "hosts": [],
+        "undeclared": []
+      },
+      "extends": [
+        {
+          "kind": "command-interceptor",
+          "target": "sales.quotes.delete"
+        },
+        {
+          "kind": "specialized-registry",
+          "target": "ai:cpq.calculate_price"
+        },
+        {
+          "kind": "specialized-registry",
+          "target": "ai:cpq.catalog_assistant"
+        },
+        {
+          "kind": "specialized-registry",
+          "target": "ai:cpq.get_asset"
+        },
+        {
+          "kind": "specialized-registry",
+          "target": "ai:cpq.get_bundle_tree"
+        },
+        {
+          "kind": "specialized-registry",
+          "target": "ai:cpq.get_configurable_attributes"
+        },
+        {
+          "kind": "specialized-registry",
+          "target": "ai:cpq.get_customer_inventory"
+        },
+        {
+          "kind": "specialized-registry",
+          "target": "ai:cpq.get_offering"
+        },
+        {
+          "kind": "specialized-registry",
+          "target": "ai:cpq.get_order"
+        },
+        {
+          "kind": "specialized-registry",
+          "target": "ai:cpq.get_quote"
+        },
+        {
+          "kind": "specialized-registry",
+          "target": "ai:cpq.get_specification"
+        },
+        {
+          "kind": "specialized-registry",
+          "target": "ai:cpq.get_subscription"
+        },
+        {
+          "kind": "specialized-registry",
+          "target": "ai:cpq.get_subscription_change_log"
+        },
+        {
+          "kind": "specialized-registry",
+          "target": "ai:cpq.list_assets"
+        },
+        {
+          "kind": "specialized-registry",
+          "target": "ai:cpq.list_expiring_subscriptions"
+        },
+        {
+          "kind": "specialized-registry",
+          "target": "ai:cpq.list_offerings"
+        },
+        {
+          "kind": "specialized-registry",
+          "target": "ai:cpq.list_orders"
+        },
+        {
+          "kind": "specialized-registry",
+          "target": "ai:cpq.list_price_rules"
+        },
+        {
+          "kind": "specialized-registry",
+          "target": "ai:cpq.list_quotes"
+        },
+        {
+          "kind": "specialized-registry",
+          "target": "ai:cpq.list_specifications"
+        },
+        {
+          "kind": "specialized-registry",
+          "target": "ai:cpq.list_subscriptions"
+        },
+        {
+          "kind": "specialized-registry",
+          "target": "ai:cpq.quoting_assistant"
+        },
+        {
+          "kind": "specialized-registry",
+          "target": "ai:cpq.validate_configuration"
+        },
+        {
+          "kind": "widget",
+          "target": "detail:customers.company:tabs"
+        },
+        {
+          "kind": "widget",
+          "target": "detail:customers.person:tabs"
+        },
+        {
+          "kind": "widget",
+          "target": "sales.document.detail.order:tabs"
+        },
+        {
+          "kind": "widget",
+          "target": "sales.document.detail.quote:tabs"
+        }
+      ],
+      "omImports": {
+        "@open-mercato/ai-assistant": {
+          "modules/ai_assistant/lib/ai-agent-definition": [
+            "AiAgentDefinition"
+          ],
+          "modules/ai_assistant/lib/ai-api-operation-runner": [
+            "AiApiOperationRequest",
+            "AiApiOperationResponse",
+            "AiToolExecutionContext",
+            "createAiApiOperationRunner"
+          ],
+          "modules/ai_assistant/lib/api-backed-tool": [
+            "ApiBackedAiToolConfig",
+            "defineApiBackedAiTool"
+          ],
+          "modules/ai_assistant/lib/types": [
+            "AiToolDefinition",
+            "McpToolContext"
+          ]
+        },
+        "@open-mercato/core": {
+          "modules/auth/data/entities": [
+            "Role",
+            "User",
+            "UserRole"
+          ],
+          "modules/auth/lib/emailHash": [
+            "computeEmailHash"
+          ],
+          "modules/auth/lib/setup-app": [
+            "setupInitialTenant"
+          ],
+          "modules/auth/services/rbacService": [
+            "RbacService"
+          ],
+          "modules/catalog/data/entities": [
+            "(dynamic)"
+          ],
+          "modules/currencies/data/entities": [
+            "(dynamic)"
+          ],
+          "modules/customers/data/entities": [
+            "CustomerEntity"
+          ],
+          "modules/dictionaries/data/entities": [
+            "Dictionary",
+            "DictionaryEntry"
+          ],
+          "modules/directory/data/entities": [
+            "(dynamic)"
+          ],
+          "modules/directory/utils/organizationScope": [
+            "OrganizationScope",
+            "resolveFeatureCheckContext"
+          ],
+          "modules/feature_toggles/data/entities": [
+            "FeatureToggle"
+          ],
+          "modules/feature_toggles/lib/feature-flag-check": [
+            "FeatureTogglesService"
+          ],
+          "modules/sales/data/entities": [
+            "SalesOrder",
+            "SalesOrderLine",
+            "SalesQuote",
+            "SalesQuoteLine"
+          ],
+          "modules/sales/services/salesDocumentNumberGenerator": [
+            "SalesDocumentNumberGenerator"
+          ]
+        },
+        "@open-mercato/shared": {
+          "lib/auth/server": [
+            "getAuthFromRequest"
+          ],
+          "lib/commands": [
+            "CommandBus",
+            "CommandHandler",
+            "CommandRuntimeContext",
+            "registerCommand"
+          ],
+          "lib/commands/command-interceptor": [
+            "CommandInterceptor",
+            "CommandInterceptorBeforeResult",
+            "CommandInterceptorContext",
+            "CommandInterceptorUndoContext"
+          ],
+          "lib/commands/errors": [
+            "getCommandInterceptorHttpRejection"
+          ],
+          "lib/commands/flush": [
+            "withAtomicFlush"
+          ],
+          "lib/commands/operationMetadata": [
+            "serializeOperationMetadata"
+          ],
+          "lib/commands/undo": [
+            "extractUndoPayload"
+          ],
+          "lib/crud/errors": [
+            "isCrudHttpError"
+          ],
+          "lib/crud/route-mutation-guard": [
+            "RouteMutationGuardInput",
+            "RouteMutationGuardResult",
+            "runRouteMutationGuards"
+          ],
+          "lib/db/buildIlikeTerm": [
+            "buildIlikeTerm"
+          ],
+          "lib/di/container": [
+            "AppContainer",
+            "createRequestContainer"
+          ],
+          "lib/encryption/find": [
+            "findOneWithDecryption",
+            "findWithDecryption"
+          ],
+          "lib/encryption/kms": [
+            "createKmsService"
+          ],
+          "lib/encryption/tenantDataEncryptionService": [
+            "TenantDataEncryptionService"
+          ],
+          "lib/encryption/toggles": [
+            "isTenantDataEncryptionEnabled"
+          ],
+          "lib/i18n/context": [
+            "TranslateFn",
+            "useLocale",
+            "useT"
+          ],
+          "lib/i18n/server": [
+            "(dynamic)",
+            "resolveTranslations"
+          ],
+          "lib/openapi": [
+            "OpenApiResponseDoc",
+            "OpenApiRouteDoc"
+          ],
+          "modules/entities": [
+            "CustomEntitySpec"
+          ],
+          "modules/events": [
+            "EventPayloadSchemaField",
+            "createModuleEvents"
+          ],
+          "modules/registry": [
+            "Module",
+            "ModuleCli",
+            "ModuleInfo"
+          ],
+          "modules/setup": [
+            "ModuleSetupConfig"
+          ],
+          "modules/widgets/injection": [
+            "InjectionWidgetComponentProps",
+            "InjectionWidgetModule",
+            "ModuleInjectionTable"
+          ],
+          "security/features": [
+            "hasAllFeatures"
+          ]
+        },
+        "@open-mercato/ui": {
+          "backend/DataTable": [
+            "BulkAction",
+            "DataTable"
+          ],
+          "backend/FilterBar": [
+            "FilterDef",
+            "FilterValues"
+          ],
+          "backend/FlashMessages": [
+            "flash"
+          ],
+          "backend/Page": [
+            "Page",
+            "PageBody"
+          ],
+          "backend/RowActions": [
+            "RowActionItem",
+            "RowActions"
+          ],
+          "backend/confirm-dialog": [
+            "useConfirmDialog"
+          ],
+          "backend/forms": [
+            "FormHeader"
+          ],
+          "backend/forms/ActionsDropdown": [
+            "ActionItem"
+          ],
+          "backend/injection/InjectionSpot": [
+            "InjectionSpot",
+            "useInjectionWidgets"
+          ],
+          "backend/utils/apiCall": [
+            "apiCall"
+          ],
+          "primitives/alert": [
+            "Alert",
+            "AlertDescription",
+            "AlertTitle"
+          ],
+          "primitives/button": [
+            "Button"
+          ],
+          "primitives/checkbox": [
+            "Checkbox"
+          ],
+          "primitives/date-format": [
+            "formatDisplayDate"
+          ],
+          "primitives/dialog": [
+            "Dialog",
+            "DialogContent",
+            "DialogDescription",
+            "DialogFooter",
+            "DialogHeader",
+            "DialogTitle"
+          ],
+          "primitives/icon-button": [
+            "IconButton"
+          ],
+          "primitives/input": [
+            "Input",
+            "InputProps"
+          ],
+          "primitives/segmented-control": [
+            "SegmentedControl",
+            "SegmentedControlItem"
+          ],
+          "primitives/select": [
+            "Select",
+            "SelectContent",
+            "SelectItem",
+            "SelectTrigger",
+            "SelectValue"
+          ],
+          "primitives/tabs": [
+            "Tabs",
+            "TabsContent",
+            "TabsList",
+            "TabsTrigger"
+          ],
+          "primitives/tag": [
+            "Tag",
+            "TagMap"
+          ],
+          "primitives/textarea": [
+            "Textarea"
+          ],
+          "primitives/tooltip": [
+            "SimpleTooltip"
+          ]
+        }
+      },
+      "collisionKeys": {
+        "moduleId": "cpq",
+        "tables": [
+          "cpq_product_specifications",
+          "cpq_product_offerings",
+          "cpq_product_relationships",
+          "cpq_bundle_slots",
+          "cpq_offering_components",
+          "cpq_product_attributes",
+          "cpq_pricing_tables",
+          "cpq_pricing_table_entries",
+          "cpq_product_charges",
+          "cpq_price_rules",
+          "cpq_quote_configurations",
+          "cpq_wizard_definitions",
+          "cpq_quote_line_configurations",
+          "cpq_inventory_subscriptions",
+          "cpq_inventory_subscription_items",
+          "cpq_inventory_assets",
+          "cpq_order_configurations",
+          "cpq_order_line_configurations",
+          "cpq_quote_target_subscriptions",
+          "cpq_subscription_change_logs",
+          "cpq_quote_price_adjustments",
+          "cpq_data_centres",
+          "cpq_inventory_items",
+          "cpq_workflow_definitions",
+          "cpq_workflow_instances"
+        ],
+        "aclFeatures": [
+          "cpq.quotes.adjust_price",
+          "cpq.quotes.view",
+          "cpq.quotes.manage",
+          "cpq.pricing.view",
+          "cpq.pricing.manage",
+          "cpq.products.view",
+          "cpq.products.manage",
+          "cpq.specifications.view",
+          "cpq.specifications.manage",
+          "cpq.offerings.view",
+          "cpq.offerings.manage",
+          "cpq.wizards.view",
+          "cpq.wizards.manage",
+          "cpq.orders.view",
+          "cpq.orders.manage",
+          "cpq.inventory.view",
+          "cpq.inventory.manage",
+          "cpq.arc.amend.manage",
+          "cpq.arc.renew.manage",
+          "cpq.arc.cancel.manage",
+          "cpq.arc.changelog.view"
+        ],
+        "eventIds": [
+          "cpq.subscription.activated",
+          "cpq.subscription.amended",
+          "cpq.subscription.renewed",
+          "cpq.subscription.merged",
+          "cpq.subscription.cancelled",
+          "cpq.subscription.superseded",
+          "cpq.subscription_item.status_changed",
+          "cpq.subscription.terminated",
+          "cpq.quote.pricing_changed",
+          "cpq.quote.status_changed"
+        ],
+        "backendRoutes": [
+          "/backend/cpq/inventory",
+          "/backend/cpq/inventory/assets/[id]",
+          "/backend/cpq/inventory/subscriptions/[id]",
+          "/backend/cpq/offerings",
+          "/backend/cpq/offerings/[id]",
+          "/backend/cpq/orders",
+          "/backend/cpq/orders/[id]",
+          "/backend/cpq/price-rules",
+          "/backend/cpq/price-rules/[id]",
+          "/backend/cpq/pricing",
+          "/backend/cpq/pricing/[id]",
+          "/backend/cpq/quotes",
+          "/backend/cpq/quotes/[id]",
+          "/backend/cpq/specifications",
+          "/backend/cpq/specifications/[id]",
+          "/backend/cpq/wizards",
+          "/backend/cpq/wizards/[definitionCode]",
+          "/backend/cpq/wizards/[definitionCode]/detail"
+        ]
+      },
+      "publicRoutes": 0,
+      "glyph": "3333233",
+      "lint": [
+        {
+          "code": "license-mismatch",
+          "severity": "warn",
+          "message": "License sources disagree (packageJson: MIT, licenseFile: MIT, moduleInfo: PROPRIETARY, integrationTs: none).",
+          "anchor": "i1 §7.4",
+          "src": null
+        },
+        {
+          "code": "no-agents-md",
+          "severity": "info",
+          "message": "No AGENTS.md in the package.",
+          "anchor": "g3 §3",
+          "src": null
+        },
+        {
+          "code": "peer-range-behind",
+          "severity": "info",
+          "message": "Built for ^0.9.0 does not include Open Mercato 0.10.1.",
+          "anchor": "w4 §4.2",
+          "src": null
+        },
+        {
+          "code": "ships-tests",
+          "severity": "info",
+          "message": "The tarball ships test files.",
+          "anchor": null,
+          "src": null
+        },
+        {
+          "code": "version-drift",
+          "severity": "info",
+          "message": "ModuleInfo says 0.1.0, package.json says 1.4.0.",
+          "anchor": null,
+          "src": {
+            "file": "src/modules/cpq/index.ts",
+            "line": 3
+          }
+        }
+      ]
+    }
+  ],
+  "coverage": {
+    "routesAuthResolved": 1,
+    "integrationTs": "absent"
+  },
+  "diagnostics": []
+}

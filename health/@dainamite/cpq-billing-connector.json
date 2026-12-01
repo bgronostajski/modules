@@ -1,7 +1,7 @@
 {
   "locator": "npm:@dainamite/cpq-billing-connector",
-  "version": "5.3.0",
-  "computedAt": "2026-12-01T02:22:23Z",
+  "version": "5.4.0",
+  "computedAt": "2026-12-01T22:28:20Z",
   "identity": {
     "type": "3rd-party",
     "typeReason": "Owner dainamite-technologies is not a public member of open-mercato and not in policy/community.yml.",
@@ -28,7 +28,7 @@
   "signals": {
     "receipt": {
       "0.10": "verified",
-      "0.9": "harness-red",
+      "0.9": "quarantine",
       "next": "verified"
     },
     "fit": {
@@ -47,7 +47,7 @@
     },
     "maintenance": {
       "status": "current",
-      "lastRelease": "2026-11-26",
+      "lastRelease": "2026-12-01",
       "catchUpDays": null
     },
     "declaredVsObserved": {
@@ -136,10 +136,10 @@
         },
         {
           "code": "NOT_VERIFIED",
-          "text": "Not judged on 0.9: our test app failed on 29 Nov."
+          "text": "Not yet tested in a new app on 0.9. In isolation (empty preset): in the age gate on 29 Nov."
         }
       ],
-      "consentText": "Install @dainamite/cpq-billing-connector@5.2.0"
+      "consentText": "Install @dainamite/cpq-billing-connector@5.3.0"
     },
     "next": {
       "decision": "ask",
@@ -160,7 +160,7 @@
   },
   "evaluated": {
     "0.10": "5.2.0",
-    "0.9": "5.2.0",
+    "0.9": "5.3.0",
     "next": "5.2.0"
   },
   "verdictPreset": "classic"

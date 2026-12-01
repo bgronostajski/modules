@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-01T11:03:27.930Z",
-  "next": "0.11.1-develop.8910.1.d07a49d70a",
+  "generatedAt": "2026-12-01T22:28:20.377Z",
+  "next": "0.11.1-develop.8950.1.f7e65e5fe1",
   "base": "0.10.1",
   "summary": "16 of 16 modules outside the @open-mercato scope use APIs that changed since 0.10.1. 0 break statically. Receipts on next: 0 verified, 0 broken.",
   "changedApis": [
@@ -75,9 +75,21 @@
       ]
     },
     {
+      "symbol": "@open-mercato/shared/modules/registry#ModuleCli",
+      "change": "signature",
+      "modules": [
+        "npm:@dainamite/billing",
+        "npm:@dainamite/cpq",
+        "npm:@freighttech/shipment-tracking",
+        "npm:@fullstackhouse/open-mercato-durable-work",
+        "npm:@northbound-run/search-cloudflare"
+      ]
+    },
+    {
       "symbol": "@open-mercato/ui/backend/injection/useGuardedMutation#useGuardedMutation",
       "change": "signature",
       "modules": [
+        "npm:@dainamite/billing",
         "npm:@dainamite/cpq-billing-connector",
         "npm:@fastwhitecat/integration-ksef-direct",
         "npm:@northbound-run/channel-cloudflare-email",
@@ -208,6 +220,13 @@
     },
     {
       "symbol": "@open-mercato/core/modules/sales/data/entities#SalesQuoteLine",
+      "change": "signature",
+      "modules": [
+        "npm:@dainamite/cpq"
+      ]
+    },
+    {
+      "symbol": "@open-mercato/core/modules/sales/services/salesDocumentNumberGenerator#SalesDocumentNumberGenerator",
       "change": "signature",
       "modules": [
         "npm:@dainamite/cpq"

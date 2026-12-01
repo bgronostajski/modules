@@ -1,0 +1,2021 @@
+{
+  "factsVersion": 1,
+  "extractor": {
+    "engine": "@open-mercato/cli@0.9.0 extractModuleFacts",
+    "factsContractVersion": 2,
+    "catalog": "om-modules rentgen 5",
+    "durationMs": 553
+  },
+  "package": {
+    "locator": "npm:@dainamite/billing",
+    "name": "@dainamite/billing",
+    "version": "1.2.0",
+    "integrity": "sha512-PdEGfeZj0gncNmQ7qUY7VLfgb7xg4IYkeDLlL5Dbdzmf/M9dg28iSXZbw9s97xiKcbY3Gz/ZaVK6LR5by6+GCA==",
+    "source": "npm-tarball",
+    "gitRef": "87cdd1bfd110a9df42d399817622e9545be465a9"
+  },
+  "gate": {
+    "installable": true,
+    "needsModuleFlag": false,
+    "reason": null,
+    "modules": [
+      {
+        "id": "billing",
+        "src": true,
+        "dist": true
+      }
+    ]
+  },
+  "kind": "module",
+  "license": {
+    "value": "MIT",
+    "kind": "osi",
+    "mismatch": false,
+    "sources": {
+      "packageJson": "MIT",
+      "licenseFile": "MIT",
+      "moduleInfo": "MIT",
+      "integrationTs": null
+    }
+  },
+  "omPeers": {
+    "@open-mercato/ai-assistant": "^0.9.0",
+    "@open-mercato/core": "^0.9.0",
+    "@open-mercato/events": "^0.9.0",
+    "@open-mercato/queue": "^0.9.0",
+    "@open-mercato/shared": "^0.9.0",
+    "@open-mercato/ui": "^0.9.0"
+  },
+  "dependencies": {
+    "@pdf-lib/fontkit": "^1.1.1",
+    "pdf-lib": "^1.17.1"
+  },
+  "agentsMd": false,
+  "readmeExcerpt": "# @dainamite/billing\n\nLightweight recurring-billing engine for Open Mercato applications.\n\nCollects items to charge (`one_time`, `recurring`, `usage`), runs a scheduled\n**Bill Run** that calculates totals and produces **draft invoices** in\n`@open-mercato/core/sales`, and waits for human approval before posting. It\ndoes **not** replace your accounting system — it prepares billing data and\nhands drafts to a human.\n\n## Status\n\n**Built — publishing soon.** Schema, ACL, tenant setup, the Bill Run engine,\nusage rating, the full admin UI, and the `@dainamite/cpq-billing-connector`\ncompanion are all in place. The package is not yet on npm; until it publishes\nit is available inside the `dainamite-core` monorepo.\n\nSee [`specs/implementation/xd-249-billing-spec.md`](../../specs/implementation/xd-249-billing-spec.md)\nfor the full implementation plan.\n\n## What's inside\n\n- **Billing Items** — the charge backlog (`one_time`, `recurring`, `usage`),\n  each scoped to a Billing Account with a bill start/end window.\n- **Bill Runs** — a background worker (`@open-mercato/queue`) that, on a\n  schedule or on demand, rates usage, sums the due items for the period, and\n  writes **draft invoices into `@open-mercato/core/sales`**. Runs are\n  idempotent and tenant-locked; stale runs are reaped by a worker.\n- **Draft invoice approval** — invoices land in `draft`; a human reviews and\n  **posts** them (a guarded ACL action) before they leave draft.\n- **Usage rating** — metered items are rated at run time from ingested usage.\n- **Line period, status and price phases**: a recurring line can bill on its\n  own period (yearly mobile on a monthly account), be paused / suspended / in\n  grace for dated periods, and carry price phases (trials, promotions, ramps).\n  See [`manuals/billing-line-period-status-phases.md`](../../manuals/billing-line-period-status-phases.md).\n- **Admin UI** under `/backend/billing/*` — Accounts, Items, Bill Runs,\n  Invoices (list + detail pages).\n- **Commands** for every write (accounts / items / runs / invoices / usage),\n  validated with Zod.\n- **AI tools and agent** for the Open Mercato AI assistant (in-app chat and\n  MCP): read tools over the billing API, dry / test Bill Runs and manual\n  payments behind the approval card, and the\n  `billing.operator_assistant` agent (writes need confirmation). See\n  [`manuals/billing-ai-agent.md`](../../manuals/billing-ai-agent.md).\n\n## Installation\n\n`@dainamite/billing` is an Open Mercato module. Install it and register it in\nyour host app's `src/modules.ts`:\n\n```bash\nyarn mercato module add @dainamite/billing   # installs + registers (once published to npm)\n# …or: yarn add @dainamite/billing  then add { id: 'billing', from: '@dainamite/billing' }\n```\n\n```bash\nyarn generate\nyarn mercato db migrate\n```\n\n### Required Open Mercato modules\n\n`sales` (draft invoices are written there), `@open-mercato/queue` (Bill Run\nworker), and `@open-mercato/events` (lifecycle events consumed by the\nconnector). Engines: **Node ≥ 24**. The AI tools and agent import\n`@open-mercato/ai-assistant` (peer dependency, enable the `ai_assistant` module).\n\n## CPQ integration\n\nTo bill subscriptions sold through CPQ, add\n[`@dainamite/cpq-billing-connector`](../cpq-billing-connector) — it subscribes\nto CPQ subscription lifecycle events and creates/updates Billing Accounts and\nItems automatically. Register it **after** both `cpq` and `billing`.\n\n## Distribution rules (per SPEC-001)\n\n- **`peerDependencies`, never `dependencies`** for `@open-mercato/*` and\n  sibling `@dainamite/*` — one shared instance in `node_modules`.\n- **No ORM relations across packages** — cross-module references are FK\n  strings; draft invoices are created through the sales service / events, not\n  a direct relation.\n- **Ships its own migrations** under `src/modules/billing/migrations/`.\n- Ships `src/` (types) + `dist/` (runtime JS); no `.d.ts` emitted.\n- **Ships its entity-id registry** in `generated/` (see below).\n\n## Entity ids and `generated/`\n\nA host app's `yarn",
+  "modules": [
+    {
+      "id": "billing",
+      "title": "Billing",
+      "description": "Lightweight recurring-billing engine - collects one-time / recurring / usage items, runs Bill Runs and issues its own invoices, memos and top-up receipts (no core sales dependency).",
+      "requires": [
+        {
+          "raw": "auth",
+          "resolvesTo": "core:auth"
+        },
+        {
+          "raw": "directory",
+          "resolvesTo": "core:directory"
+        },
+        {
+          "raw": "attachments",
+          "resolvesTo": "core:attachments"
+        }
+      ],
+      "ejectable": false,
+      "data": {
+        "entities": [
+          {
+            "id": "billing:billing_account",
+            "table": "billing_accounts",
+            "src": {
+              "file": "src/modules/billing/data/entities.ts",
+              "line": 31
+            }
+          },
+          {
+            "id": "billing:billing_item",
+            "table": "billing_items",
+            "src": {
+              "file": "src/modules/billing/data/entities.ts",
+              "line": 182
+            }
+          },
+          {
+            "id": "billing:billing_item_phase",
+            "table": "billing_item_phases",
+            "src": {
+              "file": "src/modules/billing/data/entities.ts",
+              "line": 342
+            }
+          },
+          {
+            "id": "billing:billing_item_status_period",
+            "table": "billing_item_status_periods",
+            "src": {
+              "file": "src/modules/billing/data/entities.ts",
+              "line": 411
+            }
+          },
+          {
+            "id": "billing:billing_account_usage",
+            "table": "billing_account_usage",
+            "src": {
+              "file": "src/modules/billing/data/entities.ts",
+              "line": 476
+            }
+          },
+          {
+            "id": "billing:billing_run",
+            "table": "billing_runs",
+            "src": {
+              "file": "src/modules/billing/data/entities.ts",
+              "line": 563
+            }
+          },
+          {
+            "id": "billing:billing_run_outcome",
+            "table": "billing_run_outcomes",
+            "src": {
+              "file": "src/modules/billing/data/entities.ts",
+              "line": 655
+            }
+          },
+          {
+            "id": "billing:billing_draft_invoice_edit",
+            "table": "billing_draft_invoice_edits",
+            "src": {
+              "file": "src/modules/billing/data/entities.ts",
+              "line": 740
+            }
+          },
+          {
+            "id": "billing:billing_account_balance",
+            "table": "billing_account_balances",
+            "src": {
+              "file": "src/modules/billing/data/entities.ts",
+              "line": 806
+            }
+          },
+          {
+            "id": "billing:billing_account_transaction",
+            "table": "billing_account_transactions",
+            "src": {
+              "file": "src/modules/billing/data/entities.ts",
+              "line": 882
+            }
+          },
+          {
+            "id": "billing:billing_topup",
+            "table": "billing_topups",
+            "src": {
+              "file": "src/modules/billing/data/entities.ts",
+              "line": 984
+            }
+          },
+          {
+            "id": "billing:billing_statement",
+            "table": "billing_statements",
+            "src": {
+              "file": "src/modules/billing/data/entities.ts",
+              "line": 1072
+            }
+          },
+          {
+            "id": "billing:billing_invoice",
+            "table": "billing_invoices",
+            "src": {
+              "file": "src/modules/billing/data/entities.ts",
+              "line": 1186
+            }
+          },
+          {
+            "id": "billing:billing_invoice_line",
+            "table": "billing_invoice_lines",
+            "src": {
+              "file": "src/modules/billing/data/entities.ts",
+              "line": 1337
+            }
+          },
+          {
+            "id": "billing:billing_document_sequence",
+            "table": "billing_document_sequences",
+            "src": {
+              "file": "src/modules/billing/data/entities.ts",
+              "line": 1422
+            }
+          },
+          {
+            "id": "billing:billing_settings",
+            "table": "billing_settings",
+            "src": {
+              "file": "src/modules/billing/data/entities.ts",
+              "line": 1456
+            }
+          },
+          {
+            "id": "billing:billing_payment",
+            "table": "billing_payments",
+            "src": {
+              "file": "src/modules/billing/data/entities.ts",
+              "line": 1570
+            }
+          },
+          {
+            "id": "billing:billing_allocation",
+            "table": "billing_allocations",
+            "src": {
+              "file": "src/modules/billing/data/entities.ts",
+              "line": 1669
+            }
+          },
+          {
+            "id": "billing:billing_payment_import",
+            "table": "billing_payment_imports",
+            "src": {
+              "file": "src/modules/billing/data/entities.ts",
+              "line": 1722
+            }
+          }
+        ],
+        "migrations": {
+          "count": 13,
+          "first": "2026-05-19",
+          "last": "2026-11-26"
+        },
+        "customEntities": 6
+      },
+      "http": {
+        "routes": [
+          {
+            "method": "GET",
+            "path": "/api/billing/accounts",
+            "requireAuth": true,
+            "requireFeatures": [
+              "billing.account.view"
+            ],
+            "hasOpenApi": true,
+            "src": {
+              "file": "src/modules/billing/api/accounts/route.ts",
+              "line": 238
+            }
+          },
+          {
+            "method": "POST",
+            "path": "/api/billing/accounts",
+            "requireAuth": true,
+            "requireFeatures": [
+              "billing.account.manage"
+            ],
+            "hasOpenApi": true,
+            "src": {
+              "file": "src/modules/billing/api/accounts/route.ts",
+              "line": 237
+            }
+          },
+          {
+            "method": "PUT",
+            "path": "/api/billing/accounts",
+            "requireAuth": true,
+            "requireFeatures": [
+              "billing.account.manage"
+            ],
+            "hasOpenApi": true,
+            "src": {
+              "file": "src/modules/billing/api/accounts/route.ts",
+              "line": 237
+            }
+          },
+          {
+            "method": "DELETE",
+            "path": "/api/billing/accounts",
+            "requireAuth": true,
+            "requireFeatures": [
+              "billing.account.manage"
+            ],
+            "hasOpenApi": true,
+            "src": {
+              "file": "src/modules/billing/api/accounts/route.ts",
+              "line": 237
+            }
+          },
+          {
+            "method": "GET",
+            "path": "/api/billing/accounts/[id]/balance",
+            "requireAuth": true,
+            "requireFeatures": [
+              "billing.balance.view"
+            ],
+            "hasOpenApi": true,
+            "src": {
+              "file": "src/modules/billing/api/accounts/[id]/balance/route.ts",
+              "line": 17
+            }
+          },
+          {
+            "method": "GET",
+            "path": "/api/billing/accounts/[id]/credit-status",
+            "requireAuth": true,
+            "requireFeatures": [
+              "billing.credit.view"
+            ],
+            "hasOpenApi": true,
+            "src": {
+              "file": "src/modules/billing/api/accounts/[id]/credit-status/route.ts",
+              "line": 21
+            }
+          },
+          {
+            "method": "GET",
+            "path": "/api/billing/accounts/[id]/summary",
+            "requireAuth": true,
+            "requireFeatures": [
+              "billing.account.view"
+            ],
+            "hasOpenApi": true,
+            "src": {
+              "file": "src/modules/billing/api/accounts/[id]/summary/route.ts",
+              "line": 18
+            }
+          },
+          {
+            "method": "POST",
+            "path": "/api/billing/accounts/[id]/topups",
+            "requireAuth": true,
+            "requireFeatures": [
+              "billing.topup.create"
+            ],
+            "hasOpenApi": true,
+            "src": {
+              "file": "src/modules/billing/api/accounts/[id]/topups/route.ts",
+              "line": 15
+            }
+          },
+          {
+            "method": "GET",
+            "path": "/api/billing/export/account/[id]",
+            "requireAuth": true,
+            "requireFeatures": [
+              "billing.account.view"
+            ],
+            "hasOpenApi": true,
+            "src": {
+              "file": "src/modules/billing/api/export/account/[id]/route.ts",
+              "line": 41
+            }
+          },
+          {
+            "method": "GET",
+            "path": "/api/billing/invoices",
+            "requireAuth": true,
+            "requireFeatures": [
+              "billing.invoice.view"
+            ],
+            "hasOpenApi": true,
+            "src": {
+              "file": "src/modules/billing/api/invoices/route.ts",
+              "line": 55
+            }
+          },
+          {
+            "method": "GET",
+            "path": "/api/billing/invoices/[id]",
+            "requireAuth": true,
+            "requireFeatures": [
+              "billing.invoice.view"
+            ],
+            "hasOpenApi": true,
+            "src": {
+              "file": "src/modules/billing/api/invoices/[id]/route.ts",
+              "line": 20
+            }
+          },
+          {
+            "method": "POST",
+            "path": "/api/billing/invoices/[id]/memos",
+            "requireAuth": true,
+            "requireFeatures": [
+              "billing.invoice.correct"
+            ],
+            "hasOpenApi": true,
+            "src": {
+              "file": "src/modules/billing/api/invoices/[id]/memos/route.ts",
+              "line": 29
+            }
+          },
+          {
+            "method": "GET",
+            "path": "/api/billing/invoices/[id]/pdf",
+            "requireAuth": true,
+            "requireFeatures": [
+              "billing.invoice.view"
+            ],
+            "hasOpenApi": true,
+            "src": {
+              "file": "src/modules/billing/api/invoices/[id]/pdf/route.ts",
+              "line": 22
+            }
+          },
+          {
+            "method": "POST",
+            "path": "/api/billing/invoices/[id]/send",
+            "requireAuth": true,
+            "requireFeatures": [
+              "billing.invoice.send"
+            ],
+            "hasOpenApi": true,
+            "src": {
+              "file": "src/modules/billing/api/invoices/[id]/send/route.ts",
+              "line": 34
+            }
+          },
+          {
+            "method": "POST",
+            "path": "/api/billing/invoices/add-line",
+            "requireAuth": true,
+            "requireFeatures": [
+              "billing.invoice.edit_draft"
+            ],
+            "hasOpenApi": true,
+            "src": {
+              "file": "src/modules/billing/api/invoices/add-line/route.ts",
+              "line": 58
+            }
+          },
+          {
+            "method": "POST",
+            "path": "/api/billing/invoices/delete-draft",
+            "requireAuth": true,
+            "requireFeatures": [
+              "billing.invoice.correct"
+            ],
+            "hasOpenApi": true,
+            "src": {
+              "file": "src/modules/billing/api/invoices/delete-draft/route.ts",
+              "line": 12
+            }
+          },
+          {
+            "method": "POST",
+            "path": "/api/billing/invoices/edit-line",
+            "requireAuth": true,
+            "requireFeatures": [
+              "billing.invoice.edit_draft"
+            ],
+            "hasOpenApi": true,
+            "src": {
+              "file": "src/modules/billing/api/invoices/edit-line/route.ts",
+              "line": 72
+            }
+          },
+          {
+            "method": "POST",
+            "path": "/api/billing/invoices/post",
+            "requireAuth": true,
+            "requireFeatures": [
+              "billing.invoice.post"
+            ],
+            "hasOpenApi": true,
+            "src": {
+              "file": "src/modules/billing/api/invoices/post/route.ts",
+              "line": 80
+            }
+          },
+          {
+            "method": "POST",
+            "path": "/api/billing/invoices/remove-line",
+            "requireAuth": true,
+            "requireFeatures": [
+              "billing.invoice.edit_draft"
+            ],
+            "hasOpenApi": true,
+            "src": {
+              "file": "src/modules/billing/api/invoices/remove-line/route.ts",
+              "line": 58
+            }
+          },
+          {
+            "method": "GET",
+            "path": "/api/billing/items",
+            "requireAuth": true,
+            "requireFeatures": [
+              "billing.item.view"
+            ],
+            "hasOpenApi": true,
+            "src": {
+              "file": "src/modules/billing/api/items/route.ts",
+              "line": 306
+            }
+          },
+          {
+            "method": "POST",
+            "path": "/api/billing/items",
+            "requireAuth": true,
+            "requireFeatures": [
+              "billing.item.manage"
+            ],
+            "hasOpenApi": true,
+            "src": {
+              "file": "src/modules/billing/api/items/route.ts",
+              "line": 305
+            }
+          },
+          {
+            "method": "PUT",
+            "path": "/api/billing/items",
+            "requireAuth": true,
+            "requireFeatures": [
+              "billing.item.manage"
+            ],
+            "hasOpenApi": true,
+            "src": {
+              "file": "src/modules/billing/api/items/route.ts",
+              "line": 305
+            }
+          },
+          {
+            "method": "DELETE",
+            "path": "/api/billing/items",
+            "requireAuth": true,
+            "requireFeatures": [
+              "billing.item.manage"
+            ],
+            "hasOpenApi": true,
+            "src": {
+              "file": "src/modules/billing/api/items/route.ts",
+              "line": 305
+            }
+          },
+          {
+            "method": "POST",
+            "path": "/api/billing/items/bulk",
+            "requireAuth": true,
+            "requireFeatures": [
+              "billing.item.manage"
+            ],
+            "hasOpenApi": true,
+            "src": {
+              "file": "src/modules/billing/api/items/bulk/route.ts",
+              "line": 75
+            }
+          },
+          {
+            "method": "POST",
+            "path": "/api/billing/items/change-price",
+            "requireAuth": true,
+            "requireFeatures": [
+              "billing.item.manage"
+            ],
+            "hasOpenApi": true,
+            "src": {
+              "file": "src/modules/billing/api/items/change-price/route.ts",
+              "line": 26
+            }
+          },
+          {
+            "method": "GET",
+            "path": "/api/billing/items/status-periods",
+            "requireAuth": true,
+            "requireFeatures": [
+              "billing.item.view"
+            ],
+            "hasOpenApi": true,
+            "src": {
+              "file": "src/modules/billing/api/items/status-periods/route.ts",
+              "line": 150
+            }
+          },
+          {
+            "method": "POST",
+            "path": "/api/billing/items/status-periods",
+            "requireAuth": true,
+            "requireFeatures": [
+              "billing.item.manage"
+            ],
+            "hasOpenApi": true,
+            "src": {
+              "file": "src/modules/billing/api/items/status-periods/route.ts",
+              "line": 149
+            }
+          },
+          {
+            "method": "PUT",
+            "path": "/api/billing/items/status-periods",
+            "requireAuth": true,
+            "requireFeatures": [
+              "billing.item.manage"
+            ],
+            "hasOpenApi": true,
+            "src": {
+              "file": "src/modules/billing/api/items/status-periods/route.ts",
+              "line": 149
+            }
+          },
+          {
+            "method": "DELETE",
+            "path": "/api/billing/items/status-periods",
+            "requireAuth": true,
+            "requireFeatures": [
+              "billing.item.manage"
+            ],
+            "hasOpenApi": true,
+            "src": {
+              "file": "src/modules/billing/api/items/status-periods/route.ts",
+              "line": 149
+            }
+          },
+          {
+            "method": "POST",
+            "path": "/api/billing/items/status-periods/bulk",
+            "requireAuth": true,
+            "requireFeatures": [
+              "billing.item.manage"
+            ],
+            "hasOpenApi": true,
+            "src": {
+              "file": "src/modules/billing/api/items/status-periods/bulk/route.ts",
+              "line": 36
+            }
+          },
+          {
+            "method": "GET",
+            "path": "/api/billing/payment-imports",
+            "requireAuth": true,
+            "requireFeatures": [
+              "billing.payment.view"
+            ],
+            "hasOpenApi": true,
+            "src": {
+              "file": "src/modules/billing/api/payment-imports/route.ts",
+              "line": 18
+            }
+          },
+          {
+            "method": "GET",
+            "path": "/api/billing/payment-imports/[id]",
+            "requireAuth": true,
+            "requireFeatures": [
+              "billing.payment.view"
+            ],
+            "hasOpenApi": true,
+            "src": {
+              "file": "src/modules/billing/api/payment-imports/[id]/route.ts",
+              "line": 16
+            }
+          },
+          {
+            "method": "GET",
+            "path": "/api/billing/payments",
+            "requireAuth": true,
+            "requireFeatures": [
+              "billing.payment.view"
+            ],
+            "hasOpenApi": true,
+            "src": {
+              "file": "src/modules/billing/api/payments/route.ts",
+              "line": 47
+            }
+          },
+          {
+            "method": "POST",
+            "path": "/api/billing/payments",
+            "requireAuth": true,
+            "requireFeatures": [
+              "billing.payment.manage"
+            ],
+            "hasOpenApi": true,
+            "src": {
+              "file": "src/modules/billing/api/payments/route.ts",
+              "line": 115
+            }
+          },
+          {
+            "method": "GET",
+            "path": "/api/billing/payments/[id]",
+            "requireAuth": true,
+            "requireFeatures": [
+              "billing.payment.view"
+            ],
+            "hasOpenApi": true,
+            "src": {
+              "file": "src/modules/billing/api/payments/[id]/route.ts",
+              "line": 19
+            }
+          },
+          {
+            "method": "POST",
+            "path": "/api/billing/payments/allocate",
+            "requireAuth": true,
+            "requireFeatures": [
+              "billing.payment.manage"
+            ],
+            "hasOpenApi": true,
+            "src": {
+              "file": "src/modules/billing/api/payments/allocate/route.ts",
+              "line": 12
+            }
+          },
+          {
+            "method": "POST",
+            "path": "/api/billing/payments/assign",
+            "requireAuth": true,
+            "requireFeatures": [
+              "billing.payment.manage"
+            ],
+            "hasOpenApi": true,
+            "src": {
+              "file": "src/modules/billing/api/payments/assign/route.ts",
+              "line": 12
+            }
+          },
+          {
+            "method": "POST",
+            "path": "/api/billing/payments/convert-to-topup",
+            "requireAuth": true,
+            "requireFeatures": [
+              "billing.payment.manage",
+              "billing.topup.create"
+            ],
+            "hasOpenApi": true,
+            "src": {
+              "file": "src/modules/billing/api/payments/convert-to-topup/route.ts",
+              "line": 12
+            }
+          },
+          {
+            "method": "POST",
+            "path": "/api/billing/payments/ignore",
+            "requireAuth": true,
+            "requireFeatures": [
+              "billing.payment.manage"
+            ],
+            "hasOpenApi": true,
+            "src": {
+              "file": "src/modules/billing/api/payments/ignore/route.ts",
+              "line": 12
+            }
+          },
+          {
+            "method": "POST",
+            "path": "/api/billing/payments/import",
+            "requireAuth": true,
+            "requireFeatures": [
+              "billing.payment.import"
+            ],
+            "hasOpenApi": true,
+            "src": {
+              "file": "src/modules/billing/api/payments/import/route.ts",
+              "line": 38
+            }
+          },
+          {
+            "method": "POST",
+            "path": "/api/billing/payments/restore",
+            "requireAuth": true,
+            "requireFeatures": [
+              "billing.payment.manage"
+            ],
+            "hasOpenApi": true,
+            "src": {
+              "file": "src/modules/billing/api/payments/restore/route.ts",
+              "line": 12
+            }
+          },
+          {
+            "method": "POST",
+            "path": "/api/billing/payments/unallocate",
+            "requireAuth": true,
+            "requireFeatures": [
+              "billing.payment.manage"
+            ],
+            "hasOpenApi": true,
+            "src": {
+              "file": "src/modules/billing/api/payments/unallocate/route.ts",
+              "line": 12
+            }
+          },
+          {
+            "method": "POST",
+            "path": "/api/billing/payments/unassign",
+            "requireAuth": true,
+            "requireFeatures": [
+              "billing.payment.manage"
+            ],
+            "hasOpenApi": true,
+            "src": {
+              "file": "src/modules/billing/api/payments/unassign/route.ts",
+              "line": 12
+            }
+          },
+          {
+            "method": "GET",
+            "path": "/api/billing/run-outcomes",
+            "requireAuth": true,
+            "requireFeatures": [
+              "billing.run.view"
+            ],
+            "hasOpenApi": true,
+            "src": {
+              "file": "src/modules/billing/api/run-outcomes/route.ts",
+              "line": 185
+            }
+          },
+          {
+            "method": "GET",
+            "path": "/api/billing/runs",
+            "requireAuth": true,
+            "requireFeatures": [
+              "billing.run.view"
+            ],
+            "hasOpenApi": true,
+            "src": {
+              "file": "src/modules/billing/api/runs/route.ts",
+              "line": 159
+            }
+          },
+          {
+            "method": "POST",
+            "path": "/api/billing/runs",
+            "requireAuth": true,
+            "requireFeatures": [
+              "billing.run.trigger"
+            ],
+            "hasOpenApi": true,
+            "src": {
+              "file": "src/modules/billing/api/runs/route.ts",
+              "line": 158
+            }
+          },
+          {
+            "method": "DELETE",
+            "path": "/api/billing/runs/[id]",
+            "requireAuth": true,
+            "requireFeatures": [
+              "billing.run.delete"
+            ],
+            "hasOpenApi": true,
+            "src": {
+              "file": "src/modules/billing/api/runs/[id]/route.ts",
+              "line": 21
+            }
+          },
+          {
+            "method": "POST",
+            "path": "/api/billing/runs/[id]/post-drafts",
+            "requireAuth": true,
+            "requireFeatures": [
+              "billing.invoice.post"
+            ],
+            "hasOpenApi": true,
+            "src": {
+              "file": "src/modules/billing/api/runs/[id]/post-drafts/route.ts",
+              "line": 32
+            }
+          },
+          {
+            "method": "POST",
+            "path": "/api/billing/runs/retry-failed",
+            "requireAuth": true,
+            "requireFeatures": [
+              "billing.run.trigger"
+            ],
+            "hasOpenApi": true,
+            "src": {
+              "file": "src/modules/billing/api/runs/retry-failed/route.ts",
+              "line": 72
+            }
+          },
+          {
+            "method": "GET",
+            "path": "/api/billing/settings",
+            "requireAuth": true,
+            "requireFeatures": [
+              "billing.settings.view"
+            ],
+            "hasOpenApi": true,
+            "src": {
+              "file": "src/modules/billing/api/settings/route.ts",
+              "line": 35
+            }
+          },
+          {
+            "method": "PUT",
+            "path": "/api/billing/settings",
+            "requireAuth": true,
+            "requireFeatures": [
+              "billing.settings.manage"
+            ],
+            "hasOpenApi": true,
+            "src": {
+              "file": "src/modules/billing/api/settings/route.ts",
+              "line": 90
+            }
+          },
+          {
+            "method": "GET",
+            "path": "/api/billing/settings/number-preview",
+            "requireAuth": true,
+            "requireFeatures": [
+              "billing.settings.view"
+            ],
+            "hasOpenApi": true,
+            "src": {
+              "file": "src/modules/billing/api/settings/number-preview/route.ts",
+              "line": 18
+            }
+          },
+          {
+            "method": "GET",
+            "path": "/api/billing/statements",
+            "requireAuth": true,
+            "requireFeatures": [
+              "billing.statement.view"
+            ],
+            "hasOpenApi": true,
+            "src": {
+              "file": "src/modules/billing/api/statements/route.ts",
+              "line": 115
+            }
+          },
+          {
+            "method": "POST",
+            "path": "/api/billing/statements/generate",
+            "requireAuth": true,
+            "requireFeatures": [
+              "billing.statement.generate"
+            ],
+            "hasOpenApi": true,
+            "src": {
+              "file": "src/modules/billing/api/statements/generate/route.ts",
+              "line": 63
+            }
+          },
+          {
+            "method": "POST",
+            "path": "/api/billing/test-invoices/wipe",
+            "requireAuth": true,
+            "requireFeatures": [
+              "billing.run.trigger"
+            ],
+            "hasOpenApi": true,
+            "src": {
+              "file": "src/modules/billing/api/test-invoices/wipe/route.ts",
+              "line": 70
+            }
+          },
+          {
+            "method": "GET",
+            "path": "/api/billing/topups",
+            "requireAuth": true,
+            "requireFeatures": [
+              "billing.topup.view"
+            ],
+            "hasOpenApi": true,
+            "src": {
+              "file": "src/modules/billing/api/topups/route.ts",
+              "line": 137
+            }
+          },
+          {
+            "method": "POST",
+            "path": "/api/billing/topups",
+            "requireAuth": true,
+            "requireFeatures": [
+              "billing.topup.create"
+            ],
+            "hasOpenApi": true,
+            "src": {
+              "file": "src/modules/billing/api/topups/route.ts",
+              "line": 136
+            }
+          },
+          {
+            "method": "GET",
+            "path": "/api/billing/transactions",
+            "requireAuth": true,
+            "requireFeatures": [
+              "billing.balance.view"
+            ],
+            "hasOpenApi": true,
+            "src": {
+              "file": "src/modules/billing/api/transactions/route.ts",
+              "line": 109
+            }
+          },
+          {
+            "method": "POST",
+            "path": "/api/billing/transactions/adjust",
+            "requireAuth": true,
+            "requireFeatures": [
+              "billing.balance.adjust"
+            ],
+            "hasOpenApi": true,
+            "src": {
+              "file": "src/modules/billing/api/transactions/adjust/route.ts",
+              "line": 65
+            }
+          },
+          {
+            "method": "GET",
+            "path": "/api/billing/usage",
+            "requireAuth": true,
+            "requireFeatures": [
+              "billing.usage.view"
+            ],
+            "hasOpenApi": true,
+            "src": {
+              "file": "src/modules/billing/api/usage/route.ts",
+              "line": 159
+            }
+          },
+          {
+            "method": "POST",
+            "path": "/api/billing/usage",
+            "requireAuth": true,
+            "requireFeatures": [
+              "billing.usage.ingest"
+            ],
+            "hasOpenApi": true,
+            "src": {
+              "file": "src/modules/billing/api/usage/route.ts",
+              "line": 158
+            }
+          }
+        ],
+        "legacyRouteFiles": 0,
+        "authResolved": 1
+      },
+      "security": {
+        "aclFeatures": [
+          "billing.account.manage",
+          "billing.account.view",
+          "billing.item.manage",
+          "billing.item.view",
+          "billing.usage.ingest",
+          "billing.usage.view",
+          "billing.run.trigger",
+          "billing.run.dry_run",
+          "billing.run.view",
+          "billing.run.delete",
+          "billing.invoice.post",
+          "billing.invoice.edit_draft",
+          "billing.invoice.view",
+          "billing.invoice.send",
+          "billing.invoice.correct",
+          "billing.payment.view",
+          "billing.payment.manage",
+          "billing.payment.import",
+          "billing.balance.view",
+          "billing.balance.adjust",
+          "billing.topup.create",
+          "billing.topup.view",
+          "billing.statement.view",
+          "billing.statement.generate",
+          "billing.credit.view",
+          "billing.settings.view",
+          "billing.settings.manage"
+        ],
+        "setupDefaultRoleFeatures": true
+      },
+      "events": {
+        "emits": [
+          {
+            "id": "billing.account.created",
+            "src": {
+              "file": "src/modules/billing/events.ts",
+              "line": 27
+            }
+          },
+          {
+            "id": "billing.account.updated",
+            "src": {
+              "file": "src/modules/billing/events.ts",
+              "line": 28
+            }
+          },
+          {
+            "id": "billing.account.deleted",
+            "src": {
+              "file": "src/modules/billing/events.ts",
+              "line": 29
+            }
+          },
+          {
+            "id": "billing.item.created",
+            "src": {
+              "file": "src/modules/billing/events.ts",
+              "line": 30
+            }
+          },
+          {
+            "id": "billing.item.updated",
+            "src": {
+              "file": "src/modules/billing/events.ts",
+              "line": 31
+            }
+          },
+          {
+            "id": "billing.item.deleted",
+            "src": {
+              "file": "src/modules/billing/events.ts",
+              "line": 32
+            }
+          },
+          {
+            "id": "billing.item_status_period.created",
+            "src": {
+              "file": "src/modules/billing/events.ts",
+              "line": 34
+            }
+          },
+          {
+            "id": "billing.item_status_period.updated",
+            "src": {
+              "file": "src/modules/billing/events.ts",
+              "line": 35
+            }
+          },
+          {
+            "id": "billing.item_status_period.deleted",
+            "src": {
+              "file": "src/modules/billing/events.ts",
+              "line": 36
+            }
+          },
+          {
+            "id": "billing.usage.created",
+            "src": {
+              "file": "src/modules/billing/events.ts",
+              "line": 41
+            }
+          },
+          {
+            "id": "billing.transaction.created",
+            "src": {
+              "file": "src/modules/billing/events.ts",
+              "line": 47
+            }
+          },
+          {
+            "id": "billing.topup.created",
+            "src": {
+              "file": "src/modules/billing/events.ts",
+              "line": 48
+            }
+          },
+          {
+            "id": "billing.invoice.posted",
+            "src": {
+              "file": "src/modules/billing/events.ts",
+              "line": 7
+            }
+          },
+          {
+            "id": "billing.invoice.sent",
+            "src": {
+              "file": "src/modules/billing/events.ts",
+              "line": 11
+            }
+          },
+          {
+            "id": "billing.invoice.send_failed",
+            "src": {
+              "file": "src/modules/billing/events.ts",
+              "line": 11
+            }
+          },
+          {
+            "id": "billing.payment.created",
+            "src": {
+              "file": "src/modules/billing/events.ts",
+              "line": 72
+            }
+          },
+          {
+            "id": "billing.payment.allocated",
+            "src": {
+              "file": "src/modules/billing/events.ts",
+              "line": 73
+            }
+          },
+          {
+            "id": "billing.payment.unallocated",
+            "src": {
+              "file": "src/modules/billing/events.ts",
+              "line": 74
+            }
+          },
+          {
+            "id": "billing.payment.converted_to_topup",
+            "src": {
+              "file": "src/modules/billing/events.ts",
+              "line": 76
+            }
+          },
+          {
+            "id": "billing.payment_import.completed",
+            "src": {
+              "file": "src/modules/billing/events.ts",
+              "line": 82
+            }
+          },
+          {
+            "id": "billing.invoice.paid",
+            "src": {
+              "file": "src/modules/billing/events.ts",
+              "line": 88
+            }
+          },
+          {
+            "id": "billing.credit_memo.posted",
+            "src": {
+              "file": "src/modules/billing/events.ts",
+              "line": 90
+            }
+          },
+          {
+            "id": "billing.debit_memo.posted",
+            "src": {
+              "file": "src/modules/billing/events.ts",
+              "line": 91
+            }
+          },
+          {
+            "id": "billing.invoice.credited",
+            "src": {
+              "file": "src/modules/billing/events.ts",
+              "line": 92
+            }
+          },
+          {
+            "id": "billing.invoice.partially_paid",
+            "src": {
+              "file": "src/modules/billing/events.ts",
+              "line": 94
+            }
+          },
+          {
+            "id": "billing.invoice.line_posted",
+            "src": {
+              "file": "src/modules/billing/events.ts",
+              "line": 13
+            }
+          },
+          {
+            "id": "billing.run.completed",
+            "src": {
+              "file": "src/modules/billing/events.ts",
+              "line": 15
+            }
+          },
+          {
+            "id": "billing.run.deleted",
+            "src": {
+              "file": "src/modules/billing/events.ts",
+              "line": 114
+            }
+          },
+          {
+            "id": "billing.balance.topped_up",
+            "src": {
+              "file": "src/modules/billing/events.ts",
+              "line": 122
+            }
+          },
+          {
+            "id": "billing.balance.low",
+            "src": {
+              "file": "src/modules/billing/events.ts",
+              "line": 129
+            }
+          },
+          {
+            "id": "billing.balance.exhausted",
+            "src": {
+              "file": "src/modules/billing/events.ts",
+              "line": 136
+            }
+          },
+          {
+            "id": "billing.usage.rated",
+            "src": {
+              "file": "src/modules/billing/events.ts",
+              "line": 39
+            }
+          },
+          {
+            "id": "billing.statement.generated",
+            "src": {
+              "file": "src/modules/billing/events.ts",
+              "line": 152
+            }
+          },
+          {
+            "id": "billing.credit.over_limit",
+            "src": {
+              "file": "src/modules/billing/events.ts",
+              "line": 159
+            }
+          },
+          {
+            "id": "billing.credit.near_limit",
+            "src": {
+              "file": "src/modules/billing/events.ts",
+              "line": 166
+            }
+          }
+        ],
+        "subscribes": [
+          {
+            "event": "billing.credit_memo.posted",
+            "src": {
+              "file": "src/modules/billing/subscribers/credit-memo-auto-send.ts",
+              "line": 7
+            }
+          },
+          {
+            "event": "billing.debit_memo.posted",
+            "src": {
+              "file": "src/modules/billing/subscribers/debit-memo-apply-credit.ts",
+              "line": 7
+            }
+          },
+          {
+            "event": "billing.invoice.posted",
+            "src": {
+              "file": "src/modules/billing/subscribers/invoice-apply-credit.ts",
+              "line": 16
+            }
+          },
+          {
+            "event": "payment_gateways.payment.captured",
+            "src": {
+              "file": "src/modules/billing/subscribers/payment-captured-to-paid.ts",
+              "line": 25
+            }
+          },
+          {
+            "event": "payment_gateways.payment.cancelled",
+            "src": {
+              "file": "src/modules/billing/subscribers/prepaid-topup-cancelled.ts",
+              "line": 6
+            }
+          },
+          {
+            "event": "payment_gateways.session.expired",
+            "src": {
+              "file": "src/modules/billing/subscribers/prepaid-topup-expired.ts",
+              "line": 6
+            }
+          },
+          {
+            "event": "payment_gateways.payment.failed",
+            "src": {
+              "file": "src/modules/billing/subscribers/prepaid-topup-failed.ts",
+              "line": 6
+            }
+          }
+        ]
+      },
+      "ui": {
+        "backendPages": [
+          {
+            "path": "/backend/billing/accounts",
+            "requireFeatures": [
+              "billing.account.view"
+            ]
+          },
+          {
+            "path": "/backend/billing/accounts/[id]",
+            "requireFeatures": [
+              "billing.account.view"
+            ]
+          },
+          {
+            "path": "/backend/billing/accounts/create",
+            "requireFeatures": [
+              "billing.account.manage"
+            ]
+          },
+          {
+            "path": "/backend/billing/invoices",
+            "requireFeatures": [
+              "billing.invoice.view"
+            ]
+          },
+          {
+            "path": "/backend/billing/invoices/[id]",
+            "requireFeatures": [
+              "billing.invoice.view"
+            ]
+          },
+          {
+            "path": "/backend/billing/items",
+            "requireFeatures": [
+              "billing.item.view"
+            ]
+          },
+          {
+            "path": "/backend/billing/items/[id]",
+            "requireFeatures": [
+              "billing.item.view"
+            ]
+          },
+          {
+            "path": "/backend/billing/items/create",
+            "requireFeatures": [
+              "billing.item.manage"
+            ]
+          },
+          {
+            "path": "/backend/billing/payments",
+            "requireFeatures": [
+              "billing.payment.view"
+            ]
+          },
+          {
+            "path": "/backend/billing/payments/[id]",
+            "requireFeatures": [
+              "billing.payment.view"
+            ]
+          },
+          {
+            "path": "/backend/billing/payments/imports/[id]",
+            "requireFeatures": [
+              "billing.payment.view"
+            ]
+          },
+          {
+            "path": "/backend/billing/runs",
+            "requireFeatures": [
+              "billing.run.view"
+            ]
+          },
+          {
+            "path": "/backend/billing/runs/[id]",
+            "requireFeatures": [
+              "billing.run.view"
+            ]
+          },
+          {
+            "path": "/backend/billing/statements",
+            "requireFeatures": [
+              "billing.statement.view"
+            ]
+          },
+          {
+            "path": "/backend/billing/statements/[id]",
+            "requireFeatures": [
+              "billing.statement.view"
+            ]
+          },
+          {
+            "path": "/backend/billing/topups",
+            "requireFeatures": [
+              "billing.topup.view"
+            ]
+          },
+          {
+            "path": "/backend/billing/topups/[id]",
+            "requireFeatures": [
+              "billing.topup.view"
+            ]
+          },
+          {
+            "path": "/backend/billing/transactions",
+            "requireFeatures": [
+              "billing.balance.view"
+            ]
+          },
+          {
+            "path": "/backend/billing/transactions/[id]",
+            "requireFeatures": [
+              "billing.balance.view"
+            ]
+          },
+          {
+            "path": "/backend/billing/usage/create",
+            "requireFeatures": [
+              "billing.usage.ingest"
+            ]
+          },
+          {
+            "path": "/backend/config/billing",
+            "requireFeatures": [
+              "billing.settings.view"
+            ]
+          }
+        ],
+        "frontendPages": [],
+        "widgets": 0,
+        "extensionHosts": 54
+      },
+      "background": {
+        "workers": [
+          {
+            "queue": "billing-reap-stale-runs"
+          },
+          {
+            "queue": "billing-reconcile-prepaid-balances"
+          }
+        ],
+        "cli": [
+          "seed",
+          "payments-sample"
+        ]
+      },
+      "ai": {
+        "tools": [
+          "billing.list_accounts",
+          "billing.list_bill_runs",
+          "billing.list_invoices",
+          "billing.list_item_status_periods",
+          "billing.list_items",
+          "billing.list_payments",
+          "billing.list_run_outcomes",
+          "billing.list_statements",
+          "billing.list_transactions",
+          "billing.list_usage"
+        ],
+        "agents": [
+          "billing.operator_assistant"
+        ]
+      },
+      "config": {
+        "credentials": [],
+        "env": []
+      },
+      "network": {
+        "hosts": [],
+        "undeclared": []
+      },
+      "extends": [
+        {
+          "kind": "specialized-registry",
+          "target": "ai:billing.list_accounts"
+        },
+        {
+          "kind": "specialized-registry",
+          "target": "ai:billing.list_bill_runs"
+        },
+        {
+          "kind": "specialized-registry",
+          "target": "ai:billing.list_invoices"
+        },
+        {
+          "kind": "specialized-registry",
+          "target": "ai:billing.list_item_status_periods"
+        },
+        {
+          "kind": "specialized-registry",
+          "target": "ai:billing.list_items"
+        },
+        {
+          "kind": "specialized-registry",
+          "target": "ai:billing.list_payments"
+        },
+        {
+          "kind": "specialized-registry",
+          "target": "ai:billing.list_run_outcomes"
+        },
+        {
+          "kind": "specialized-registry",
+          "target": "ai:billing.list_statements"
+        },
+        {
+          "kind": "specialized-registry",
+          "target": "ai:billing.list_transactions"
+        },
+        {
+          "kind": "specialized-registry",
+          "target": "ai:billing.list_usage"
+        },
+        {
+          "kind": "specialized-registry",
+          "target": "ai:billing.operator_assistant"
+        },
+        {
+          "kind": "subscriber",
+          "target": "payment_gateways.payment.captured"
+        },
+        {
+          "kind": "subscriber",
+          "target": "payment_gateways.payment.cancelled"
+        },
+        {
+          "kind": "subscriber",
+          "target": "payment_gateways.session.expired"
+        },
+        {
+          "kind": "subscriber",
+          "target": "payment_gateways.payment.failed"
+        }
+      ],
+      "omImports": {
+        "@open-mercato/ai-assistant": {
+          "modules/ai_assistant/lib/ai-agent-definition": [
+            "AiAgentDefinition"
+          ],
+          "modules/ai_assistant/lib/ai-api-operation-runner": [
+            "AiApiOperationRequest",
+            "AiApiOperationResponse",
+            "createAiApiOperationRunner"
+          ],
+          "modules/ai_assistant/lib/ai-tool-definition": [
+            "defineAiTool"
+          ],
+          "modules/ai_assistant/lib/api-backed-tool": [
+            "defineApiBackedAiTool"
+          ],
+          "modules/ai_assistant/lib/types": [
+            "AiToolDefinition",
+            "AiToolLoadBeforeSingleRecord",
+            "McpToolContext"
+          ]
+        },
+        "@open-mercato/core": {
+          "modules/attachments/data/entities": [
+            "Attachment"
+          ],
+          "modules/attachments/lib/createFromBuffer": [
+            "createAttachmentFromBuffer"
+          ],
+          "modules/attachments/lib/drivers": [
+            "StorageDriverFactory"
+          ],
+          "modules/directory/data/entities": [
+            "(dynamic)"
+          ]
+        },
+        "@open-mercato/queue": {
+          ".": [
+            "JobContext",
+            "QueuedJob",
+            "WorkerMeta"
+          ]
+        },
+        "@open-mercato/shared": {
+          "lib/api/scoped": [
+            "withScopedPayload"
+          ],
+          "lib/auth/organizationScope": [
+            "organizationScopeRequiredResponse",
+            "resolveActiveOrganizationId"
+          ],
+          "lib/auth/server": [
+            "getAuthFromRequest"
+          ],
+          "lib/commands": [
+            "CommandBus",
+            "CommandRuntimeContext",
+            "registerCommand"
+          ],
+          "lib/commands/flush": [
+            "withAtomicFlush"
+          ],
+          "lib/commands/helpers": [
+            "emitCrudSideEffects",
+            "emitCrudUndoSideEffects",
+            "requireId"
+          ],
+          "lib/commands/scope": [
+            "ensureOrganizationScope",
+            "ensureTenantScope"
+          ],
+          "lib/commands/types": [
+            "CommandHandler",
+            "CommandRuntimeContext"
+          ],
+          "lib/commands/undo": [
+            "extractUndoPayload"
+          ],
+          "lib/crud/errors": [
+            "CrudHttpError",
+            "isCrudHttpError"
+          ],
+          "lib/crud/factory": [
+            "makeCrudRoute"
+          ],
+          "lib/crud/mutation-guard-registry": [
+            "bridgeLegacyGuard",
+            "runMutationGuards"
+          ],
+          "lib/crud/query-params": [
+            "buildQueryParams"
+          ],
+          "lib/data/engine": [
+            "DataEngine"
+          ],
+          "lib/di/container": [
+            "AppContainer",
+            "createRequestContainer"
+          ],
+          "lib/email/send": [
+            "(dynamic)",
+            "SendEmailOptions"
+          ],
+          "lib/i18n/config": [
+            "Locale"
+          ],
+          "lib/i18n/context": [
+            "useLocale",
+            "useT"
+          ],
+          "lib/i18n/server": [
+            "(dynamic)",
+            "resolveTranslations"
+          ],
+          "lib/i18n/translate": [
+            "(dynamic)"
+          ],
+          "lib/openapi/crud": [
+            "CrudOpenApiOptions",
+            "createCrudOpenApiFactory",
+            "createPagedListResponseSchema",
+            "defaultCreateResponseSchema",
+            "defaultOkResponseSchema"
+          ],
+          "lib/openapi/types": [
+            "OpenApiRouteDoc"
+          ],
+          "modules/entities": [
+            "CustomEntitySpec"
+          ],
+          "modules/events": [
+            "createModuleEvents"
+          ],
+          "modules/registry": [
+            "ModuleCli",
+            "ModuleInfo"
+          ],
+          "modules/setup": [
+            "ModuleSetupConfig"
+          ]
+        },
+        "@open-mercato/ui": {
+          "backend/DataTable": [
+            "DataTable",
+            "DataTableProps"
+          ],
+          "backend/FilterBar": [
+            "FilterDef",
+            "FilterValues"
+          ],
+          "backend/FlashMessages": [
+            "flash"
+          ],
+          "backend/Page": [
+            "Page",
+            "PageBody",
+            "PageHeader"
+          ],
+          "backend/RowActions": [
+            "RowActions"
+          ],
+          "backend/confirm-dialog": [
+            "useConfirmDialog"
+          ],
+          "backend/detail": [
+            "ErrorMessage",
+            "LoadingMessage",
+            "RecordNotFoundState"
+          ],
+          "backend/forms": [
+            "FormHeader"
+          ],
+          "backend/injection/useGuardedMutation": [
+            "useGuardedMutation"
+          ],
+          "backend/inputs": [
+            "ComboboxInput",
+            "ComboboxOption"
+          ],
+          "backend/utils/apiCall": [
+            "apiCall",
+            "apiCallOrThrow",
+            "readApiResultOrThrow"
+          ],
+          "backend/utils/serverErrors": [
+            "normalizeCrudServerError"
+          ],
+          "primitives/alert": [
+            "Alert",
+            "AlertDescription"
+          ],
+          "primitives/button": [
+            "Button"
+          ],
+          "primitives/checkbox": [
+            "Checkbox"
+          ],
+          "primitives/date-format": [
+            "formatDisplayDate",
+            "formatDisplayDateTime"
+          ],
+          "primitives/dialog": [
+            "Dialog",
+            "DialogContent",
+            "DialogDescription",
+            "DialogFooter",
+            "DialogHeader",
+            "DialogTitle"
+          ],
+          "primitives/icon-button": [
+            "IconButton"
+          ],
+          "primitives/input": [
+            "Input"
+          ],
+          "primitives/kbd": [
+            "Kbd",
+            "KbdShortcut"
+          ],
+          "primitives/radio": [
+            "RadioGroup"
+          ],
+          "primitives/radio-field": [
+            "RadioField"
+          ],
+          "primitives/segmented-control": [
+            "SegmentedControl",
+            "SegmentedControlItem"
+          ],
+          "primitives/select": [
+            "Select",
+            "SelectContent",
+            "SelectItem",
+            "SelectTrigger",
+            "SelectValue"
+          ],
+          "primitives/switch": [
+            "Switch"
+          ],
+          "primitives/table": [
+            "Table",
+            "TableBody",
+            "TableCell",
+            "TableHead",
+            "TableHeader",
+            "TableRow"
+          ],
+          "primitives/tabs": [
+            "Tabs",
+            "TabsList",
+            "TabsTrigger"
+          ],
+          "primitives/tag": [
+            "Tag"
+          ],
+          "primitives/textarea": [
+            "Textarea"
+          ],
+          "primitives/tooltip": [
+            "SimpleTooltip"
+          ]
+        }
+      },
+      "collisionKeys": {
+        "moduleId": "billing",
+        "tables": [
+          "billing_accounts",
+          "billing_items",
+          "billing_item_phases",
+          "billing_item_status_periods",
+          "billing_account_usage",
+          "billing_runs",
+          "billing_run_outcomes",
+          "billing_draft_invoice_edits",
+          "billing_account_balances",
+          "billing_account_transactions",
+          "billing_topups",
+          "billing_statements",
+          "billing_invoices",
+          "billing_invoice_lines",
+          "billing_document_sequences",
+          "billing_settings",
+          "billing_payments",
+          "billing_allocations",
+          "billing_payment_imports"
+        ],
+        "aclFeatures": [
+          "billing.account.manage",
+          "billing.account.view",
+          "billing.item.manage",
+          "billing.item.view",
+          "billing.usage.ingest",
+          "billing.usage.view",
+          "billing.run.trigger",
+          "billing.run.dry_run",
+          "billing.run.view",
+          "billing.run.delete",
+          "billing.invoice.post",
+          "billing.invoice.edit_draft",
+          "billing.invoice.view",
+          "billing.invoice.send",
+          "billing.invoice.correct",
+          "billing.payment.view",
+          "billing.payment.manage",
+          "billing.payment.import",
+          "billing.balance.view",
+          "billing.balance.adjust",
+          "billing.topup.create",
+          "billing.topup.view",
+          "billing.statement.view",
+          "billing.statement.generate",
+          "billing.credit.view",
+          "billing.settings.view",
+          "billing.settings.manage"
+        ],
+        "eventIds": [
+          "billing.account.created",
+          "billing.account.updated",
+          "billing.account.deleted",
+          "billing.item.created",
+          "billing.item.updated",
+          "billing.item.deleted",
+          "billing.item_status_period.created",
+          "billing.item_status_period.updated",
+          "billing.item_status_period.deleted",
+          "billing.usage.created",
+          "billing.transaction.created",
+          "billing.topup.created",
+          "billing.invoice.posted",
+          "billing.invoice.sent",
+          "billing.invoice.send_failed",
+          "billing.payment.created",
+          "billing.payment.allocated",
+          "billing.payment.unallocated",
+          "billing.payment.converted_to_topup",
+          "billing.payment_import.completed",
+          "billing.invoice.paid",
+          "billing.credit_memo.posted",
+          "billing.debit_memo.posted",
+          "billing.invoice.credited",
+          "billing.invoice.partially_paid",
+          "billing.invoice.line_posted",
+          "billing.run.completed",
+          "billing.run.deleted",
+          "billing.balance.topped_up",
+          "billing.balance.low",
+          "billing.balance.exhausted",
+          "billing.usage.rated",
+          "billing.statement.generated",
+          "billing.credit.over_limit",
+          "billing.credit.near_limit"
+        ],
+        "backendRoutes": [
+          "/backend/billing/accounts",
+          "/backend/billing/accounts/[id]",
+          "/backend/billing/accounts/create",
+          "/backend/billing/invoices",
+          "/backend/billing/invoices/[id]",
+          "/backend/billing/items",
+          "/backend/billing/items/[id]",
+          "/backend/billing/items/create",
+          "/backend/billing/payments",
+          "/backend/billing/payments/[id]",
+          "/backend/billing/payments/imports/[id]",
+          "/backend/billing/runs",
+          "/backend/billing/runs/[id]",
+          "/backend/billing/statements",
+          "/backend/billing/statements/[id]",
+          "/backend/billing/topups",
+          "/backend/billing/topups/[id]",
+          "/backend/billing/transactions",
+          "/backend/billing/transactions/[id]",
+          "/backend/billing/usage/create",
+          "/backend/config/billing"
+        ]
+      },
+      "publicRoutes": 0,
+      "glyph": "3333233",
+      "lint": [
+        {
+          "code": "no-agents-md",
+          "severity": "info",
+          "message": "No AGENTS.md in the package.",
+          "anchor": "g3 §3",
+          "src": null
+        },
+        {
+          "code": "peer-range-behind",
+          "severity": "info",
+          "message": "Built for ^0.9.0 does not include Open Mercato 0.10.1.",
+          "anchor": "w4 §4.2",
+          "src": null
+        },
+        {
+          "code": "ships-tests",
+          "severity": "info",
+          "message": "The tarball ships test files.",
+          "anchor": null,
+          "src": null
+        },
+        {
+          "code": "version-drift",
+          "severity": "info",
+          "message": "ModuleInfo says 0.1.0, package.json says 1.2.0.",
+          "anchor": null,
+          "src": {
+            "file": "src/modules/billing/index.ts",
+            "line": 10
+          }
+        }
+      ]
+    }
+  ],
+  "coverage": {
+    "routesAuthResolved": 1,
+    "integrationTs": "absent"
+  },
+  "diagnostics": []
+}
