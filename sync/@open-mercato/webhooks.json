@@ -1,13 +1,13 @@
 {
   "locator": "npm:@open-mercato/webhooks",
-  "checkedAt": "2026-12-01T02:20:28Z",
+  "checkedAt": "2026-12-01T09:20:22Z",
   "firstSeenAt": "2026-10-23T02:34:30Z",
   "npm": {
     "name": "@open-mercato/webhooks",
     "distTags": {
       "canary": "0.6.8-canary.322.1.0b9d350501",
       "latest": "0.10.1",
-      "develop": "0.11.1-develop.8882.1.4664687cf8"
+      "develop": "0.11.1-develop.8883.1.78d3645a50"
     },
     "latestStable": "0.10.1",
     "previousStable": "0.10.0",
@@ -49,9 +49,9 @@
     "repo": "open-mercato/open-mercato",
     "redirectedFrom": null,
     "archived": false,
-    "pushedAt": "2026-12-01T02:19:59Z",
+    "pushedAt": "2026-12-01T09:20:18Z",
     "defaultBranch": "main",
-    "stars": 1978,
+    "stars": 1980,
     "license": "MIT",
     "topics": [
       "crm",

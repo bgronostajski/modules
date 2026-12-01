@@ -1,7 +1,7 @@
 {
   "locator": "npm:@open-mercato/scheduler",
   "version": "0.10.1",
-  "computedAt": "2026-12-01T02:22:23Z",
+  "computedAt": "2026-12-01T09:22:22Z",
   "identity": {
     "type": "official",
     "typeReason": "Scope @open-mercato.",
@@ -28,7 +28,7 @@
   "signals": {
     "receipt": {
       "0.10": "untested",
-      "0.9": "verified",
+      "0.9": "harness-red",
       "next": "untested"
     },
     "fit": {
@@ -55,7 +55,7 @@
     "declaredVsObserved": {
       "status": "mismatch",
       "notes": [
-        "Built for 0.9, 0.10; verified on 0.9."
+        "Built for 0.9, 0.10; verified on no line."
       ]
     }
   },
@@ -133,11 +133,11 @@
       ]
     },
     "0.9": {
-      "decision": "allow",
+      "decision": "ask",
       "reasons": [
         {
-          "code": "OFFICIAL_VERIFIED",
-          "text": "Official, verified on 0.9."
+          "code": "NOT_VERIFIED",
+          "text": "Not judged on 0.9: our test app failed on 29 Nov."
         },
         {
           "code": "IN_PRESET",
@@ -168,7 +168,7 @@
   "evaluated": {
     "0.10": "0.10.1",
     "0.9": "0.9.0",
-    "next": "0.11.1-develop.8882.1.4664687cf8"
+    "next": "0.11.1-develop.8883.1.78d3645a50"
   },
   "verdictPreset": "classic"
 }

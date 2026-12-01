@@ -1,12 +1,12 @@
 {
   "locator": "npm:@open-mercato/gateway-autopay",
-  "checkedAt": "2026-12-01T02:20:28Z",
+  "checkedAt": "2026-12-01T09:20:22Z",
   "firstSeenAt": "2026-11-04T22:13:11Z",
   "npm": {
     "name": "@open-mercato/gateway-autopay",
     "distTags": {
       "latest": "0.10.1",
-      "develop": "0.11.1-develop.8882.1.4664687cf8"
+      "develop": "0.11.1-develop.8883.1.78d3645a50"
     },
     "latestStable": "0.10.1",
     "previousStable": "0.10.0",
@@ -44,9 +44,9 @@
     "repo": "open-mercato/open-mercato",
     "redirectedFrom": null,
     "archived": false,
-    "pushedAt": "2026-12-01T02:19:59Z",
+    "pushedAt": "2026-12-01T09:20:18Z",
     "defaultBranch": "main",
-    "stars": 1978,
+    "stars": 1980,
     "license": "MIT",
     "topics": [
       "crm",

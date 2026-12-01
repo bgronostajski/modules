@@ -1,7 +1,7 @@
 {
   "locator": "npm:@open-mercato/carrier-inpost",
   "version": "0.10.1",
-  "computedAt": "2026-12-01T02:22:23Z",
+  "computedAt": "2026-12-01T09:22:22Z",
   "identity": {
     "type": "official",
     "typeReason": "Scope @open-mercato.",
@@ -116,42 +116,39 @@
       "detail": "No repository in the descriptor to compare."
     }
   ],
-  "tier": null,
+  "tier": "verified",
   "quality": null,
   "agentPolicy": {
     "0.10": {
-      "decision": "refuse",
+      "decision": "allow",
       "reasons": [
         {
-          "code": "HOLD",
-          "text": "On hold: Moved into the Open Mercato monorepo (open-mercato#7081). No stable release on npm yet."
+          "code": "OFFICIAL_VERIFIED",
+          "text": "Official, verified on 0.10."
         }
       ]
     },
     "0.9": {
-      "decision": "refuse",
+      "decision": "ask",
       "reasons": [
-        {
-          "code": "HOLD",
-          "text": "On hold: Moved into the Open Mercato monorepo (open-mercato#7081). No stable release on npm yet."
-        },
         {
           "code": "NOT_VERIFIED",
           "text": "Not judged on 0.9: our test app failed on 29 Nov."
         }
-      ]
+      ],
+      "consentText": "Install @open-mercato/carrier-inpost@0.10.1"
     },
     "next": {
-      "decision": "refuse",
+      "decision": "allow",
       "reasons": [
         {
-          "code": "HOLD",
-          "text": "On hold: Moved into the Open Mercato monorepo (open-mercato#7081). No stable release on npm yet."
+          "code": "OFFICIAL_VERIFIED",
+          "text": "Official, verified on next."
         }
       ]
     }
   },
-  "state": "hold",
+  "state": "active",
   "recommended": {
     "0.10": "0.10.1",
     "0.9": null,

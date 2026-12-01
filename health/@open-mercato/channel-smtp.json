@@ -1,7 +1,7 @@
 {
   "locator": "npm:@open-mercato/channel-smtp",
   "version": "0.10.1",
-  "computedAt": "2026-12-01T02:22:23Z",
+  "computedAt": "2026-12-01T09:22:22Z",
   "identity": {
     "type": "official",
     "typeReason": "Scope @open-mercato.",
@@ -165,7 +165,7 @@
   "evaluated": {
     "0.10": "0.10.1",
     "0.9": "0.10.1",
-    "next": "0.11.1-develop.8882.1.4664687cf8"
+    "next": "0.11.1-develop.8883.1.78d3645a50"
   },
   "verdictPreset": "classic"
 }

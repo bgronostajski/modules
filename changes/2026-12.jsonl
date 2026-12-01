@@ -1,0 +1,2 @@
+{"at":"2026-12-01T09:22:22Z","type":"tier-change","locator":"npm:@open-mercato/carrier-inpost","from":"none","to":"verified"}
+{"at":"2026-12-01T09:22:22Z","type":"status-change","locator":"npm:@open-mercato/carrier-inpost","from":"hold","to":"active"}

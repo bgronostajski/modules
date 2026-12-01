@@ -1,7 +1,7 @@
 {
   "locator": "npm:@fullstackhouse/open-mercato-data-sync-durable",
   "version": "0.6.0",
-  "computedAt": "2026-12-01T02:22:23Z",
+  "computedAt": "2026-12-01T09:22:22Z",
   "identity": {
     "type": "community",
     "typeReason": "Repository fullstackhouse/open-mercato-durable returns 404; npm scope @fullstackhouse is listed in policy/community.yml.",
@@ -28,7 +28,7 @@
   "signals": {
     "receipt": {
       "0.10": "broken",
-      "0.9": "verified",
+      "0.9": "harness-red",
       "next": "broken"
     },
     "fit": {
@@ -53,10 +53,8 @@
       "catchUpDays": null
     },
     "declaredVsObserved": {
-      "status": "mismatch",
-      "notes": [
-        "Built for no tested line; verified on 0.9."
-      ]
+      "status": "match",
+      "notes": []
     }
   },
   "rules": [
@@ -142,6 +140,10 @@
         {
           "code": "THIRD_PARTY",
           "text": "Third-party code runs with access to all tenants' data."
+        },
+        {
+          "code": "NOT_VERIFIED",
+          "text": "Not judged on 0.9: our test app failed on 29 Nov."
         },
         {
           "code": "REPLACES",
