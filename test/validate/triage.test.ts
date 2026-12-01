@@ -2,7 +2,7 @@
 // the checks of validate.yml (validate, checks, build) and flags; only ready PRs are merged, each pinned to the triaged head commit, and nothing is
 // merged without confirmation.
 import { join } from 'node:path'
-import { beforeAll, describe, expect, it } from 'vitest'
+import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { main } from '../../lib/cli.ts'
 import { loadCatalog, type Catalog } from '../../lib/validate/catalog.ts'
 import { replayGh, type GhRecording } from '../../lib/validate/gh.ts'
@@ -103,6 +103,8 @@ describe('triage', () => {
     const out: string[] = []
     const log = console.log
     console.log = (s: string) => out.push(String(s))
+    // the recording names the catalog repository; CI's GITHUB_REPOSITORY is the repository the test runs in
+    vi.stubEnv('GITHUB_REPOSITORY', REPO)
     try {
       expect(await main(['triage', '--replay', SESSION])).toBe(0)
       expect(out.join('\n')).toContain('7 open, 1 ready to merge.')
@@ -117,6 +119,7 @@ describe('triage', () => {
       expect((JSON.parse(out.join('\n')) as unknown[]).length).toBe(7)
     } finally {
       console.log = log
+      vi.unstubAllEnvs()
     }
   })
 
