@@ -40,8 +40,8 @@ new app from. One file in `templates/` is one entry; [CONTRIBUTING.md](CONTRIBUT
 The save tool is [`create-mercato-template`](https://github.com/open-mercato/create-mercato-template), and
 [Publish your app as a template](docs/publish-a-template.md) is the guide for partners. The section opens with the
 first active template. Plan and tracking:
-[specification](https://github.com/open-mercato/modules/pull/5), [save tool](https://github.com/open-mercato/modules/issues/6),
-[section](https://github.com/open-mercato/modules/issues/7).
+[specification](docs/specs/2026-10-29-templates.md), [save tool](https://github.com/open-mercato/modules/issues/1),
+[acceptance](https://github.com/open-mercato/modules/issues/3).
 
 ## For agents
 
