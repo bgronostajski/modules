@@ -74,7 +74,14 @@ export function loadRunPageInputs(o: {
     checklist: text(join(quality, 'checklist', 'v1.md')),
     revocations: text(join(quality, 'revocations.yml')),
     harnessLines: text(join(o.root, 'harness', 'lines.yml')),
-    workflows: Object.fromEntries(SCHEDULE_WORKFLOWS.map((f) => [f, text(join(o.root, '.github', 'workflows', f))])),
+    // the registry's workflows since the split (docs/specs/2026-12-01-split-landing-modules.md): copies that the release
+    // refreshes from REGISTRY_REPO; .github/workflows/ of the root where the registry runs them itself
+    workflows: Object.fromEntries(
+      SCHEDULE_WORKFLOWS.map((f) => [
+        f,
+        text(join(o.root, '.github', 'registry-workflows', f)) ?? text(join(o.root, '.github', 'workflows', f)),
+      ]),
+    ),
     descriptors: descriptorTexts(o.modules),
   }
 }
