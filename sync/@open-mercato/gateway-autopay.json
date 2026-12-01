@@ -1,12 +1,12 @@
 {
   "locator": "npm:@open-mercato/gateway-autopay",
-  "checkedAt": "2026-12-01T09:20:22Z",
+  "checkedAt": "2026-12-01T11:01:46Z",
   "firstSeenAt": "2026-11-04T22:13:11Z",
   "npm": {
     "name": "@open-mercato/gateway-autopay",
     "distTags": {
       "latest": "0.10.1",
-      "develop": "0.11.1-develop.8883.1.78d3645a50"
+      "develop": "0.11.1-develop.8910.1.d07a49d70a"
     },
     "latestStable": "0.10.1",
     "previousStable": "0.10.0",
@@ -44,7 +44,7 @@
     "repo": "open-mercato/open-mercato",
     "redirectedFrom": null,
     "archived": false,
-    "pushedAt": "2026-12-01T09:20:18Z",
+    "pushedAt": "2026-12-01T11:01:34Z",
     "defaultBranch": "main",
     "stars": 1980,
     "license": "MIT",
@@ -242,6 +242,6 @@
   "advisories": [],
   "type": "official",
   "typeReason": "Scope @open-mercato.",
-  "downloads30d": 57612,
+  "downloads30d": 55611,
   "errors": []
 }

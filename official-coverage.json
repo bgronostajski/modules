@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-01T09:20:22Z",
+  "at": "2026-12-01T11:01:46Z",
   "listed": 39,
   "missing": [
     "@open-mercato/cache-provider-jsonfile",
@@ -7,6 +7,9 @@
     "@open-mercato/cache-provider-memory",
     "@open-mercato/cache-provider-redis-legacy",
     "@open-mercato/cache-provider-sqlite",
+    "@open-mercato/channel-ms365",
+    "@open-mercato/gus-regon",
+    "@open-mercato/sync-shopify",
     "@open-mercato/upgrade-actions"
   ],
   "packages": [
@@ -23,6 +26,7 @@
     "@open-mercato/channel-fcm",
     "@open-mercato/channel-gmail",
     "@open-mercato/channel-imap",
+    "@open-mercato/channel-ms365",
     "@open-mercato/channel-resend",
     "@open-mercato/channel-ses",
     "@open-mercato/channel-smtp",
@@ -37,12 +41,14 @@
     "@open-mercato/gateway-przelewy24",
     "@open-mercato/gateway-stripe",
     "@open-mercato/gateway-tpay",
+    "@open-mercato/gus-regon",
     "@open-mercato/onboarding",
     "@open-mercato/pay-by-links",
     "@open-mercato/scheduler",
     "@open-mercato/search",
     "@open-mercato/storage-s3",
     "@open-mercato/sync-akeneo",
+    "@open-mercato/sync-shopify",
     "@open-mercato/telemetry",
     "@open-mercato/tillio",
     "@open-mercato/upgrade-actions",

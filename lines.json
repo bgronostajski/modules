@@ -1,5 +1,5 @@
 {
-  "resolvedAt": "2026-12-01T09:20:16Z",
+  "resolvedAt": "2026-12-01T11:01:40Z",
   "coreLatest": "0.10.1",
   "keepaliveAt": "2026-11-24T22:30:49Z",
   "lines": [
@@ -527,9 +527,9 @@
     },
     {
       "key": "next",
-      "version": "0.11.1-develop.8883.1.78d3645a50",
+      "version": "0.11.1-develop.8910.1.d07a49d70a",
       "source": "develop",
-      "createApp": "create-mercato-app@0.11.1-develop.8883.1.78d3645a50",
+      "createApp": "create-mercato-app@0.11.1-develop.8910.1.d07a49d70a",
       "cadence": "nightly",
       "preapproved": [
         "@open-mercato/*"
@@ -740,6 +740,10 @@
           {
             "id": "channel_gmail",
             "from": "@open-mercato/channel-gmail"
+          },
+          {
+            "id": "channel_ms365",
+            "from": "@open-mercato/channel-ms365"
           },
           {
             "id": "channel_apns",

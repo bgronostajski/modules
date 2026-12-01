@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-01T09:22:21.875Z",
-  "next": "0.11.1-develop.8883.1.78d3645a50",
+  "generatedAt": "2026-12-01T11:03:27.930Z",
+  "next": "0.11.1-develop.8910.1.d07a49d70a",
   "base": "0.10.1",
   "summary": "16 of 16 modules outside the @open-mercato scope use APIs that changed since 0.10.1. 0 break statically. Receipts on next: 0 verified, 0 broken.",
   "changedApis": [
@@ -193,7 +193,21 @@
       ]
     },
     {
+      "symbol": "@open-mercato/core/modules/sales/data/entities#SalesOrderLine",
+      "change": "signature",
+      "modules": [
+        "npm:@dainamite/cpq"
+      ]
+    },
+    {
       "symbol": "@open-mercato/core/modules/sales/data/entities#SalesQuote",
+      "change": "signature",
+      "modules": [
+        "npm:@dainamite/cpq"
+      ]
+    },
+    {
+      "symbol": "@open-mercato/core/modules/sales/data/entities#SalesQuoteLine",
       "change": "signature",
       "modules": [
         "npm:@dainamite/cpq"
