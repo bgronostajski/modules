@@ -2,7 +2,7 @@
 
 Extend everything. Start with 80% done. Every entry here is read from its published code, and every module is installed in a fresh Open Mercato app on each release line by the nightly run. Providers, libraries and tools are read, not installed.
 
-This repository holds the module descriptors, the code that measures them, the catalog site and the main site of Open Mercato (`www/`, the site of www.openmercato.com, moving off Webflow). Both are live on https://modules.openmercato.com: the main site at the root and the catalog under `/run` (https://modules.openmercato.com/run/modules), not indexed until www.openmercato.com switches to it. The old catalog addresses (`/modules`, `/m/...`) move there with a 301, and the machine-readable files keep their addresses. See [docs/RUNBOOK.md](docs/RUNBOOK.md#main-site-on-modulesopenmercatocom-before-the-www-switch). Descriptions come from authors. Everything else is measured.
+This repository is the registry of the catalog: the module and template descriptors, the code that measures them and the `data` branch the nightly run writes. The catalog is live at https://www.openmercato.com/run/modules; the site that renders it builds in its own repository and reads this one. Descriptions come from authors. Everything else is measured.
 
 ## Submit a module in 3 steps
 
@@ -45,7 +45,7 @@ first active template. Plan and tracking:
 
 ## For agents
 
-Every module page has a `.md` and a `.json` twin, and `/llms.txt` lists them (on the site, once it is live). A read-only MCP server with `search_modules`, `get_module`, `check_compat`, `plan_install` and `get_changes` is not deployed yet; it starts after the Worker deploy (D-OPEN-1, see [docs/RUNBOOK.md](docs/RUNBOOK.md#repository-setup-owner-clicks)).
+Every module page has a `.md` and a `.json` twin, and `/llms.txt` lists them. A read-only MCP server with `search_modules`, `get_module`, `check_compat`, `plan_install` and `get_changes` is deployed with the site.
 
 The Claude Code plugin brings the `om-find-module` skill.
 

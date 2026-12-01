@@ -129,12 +129,6 @@ jobs:
         if: ${{ !cancelled() && steps.scope.outputs.descriptors_only != 'true' }}
         run: yarn test
 
-      - name: Bundle the old hosts Worker
-        # workers/old-hosts/ (www site migration spec, Phase 1b): the bundle `wrangler deploy` would upload, with the
-        # locked wrangler, offline and without a token. --dry-run deploys nothing; the owner deploys (docs/RUNBOOK.md).
-        if: ${{ !cancelled() && steps.scope.outputs.descriptors_only != 'true' }}
-        run: yarn wrangler deploy --dry-run --config workers/old-hosts/wrangler.toml --outdir "$RUNNER_TEMP/old-hosts"
-
   build:
     name: build
     runs-on: ubuntu-latest
@@ -160,8 +154,9 @@ jobs:
         run: yarn install --immutable
 
       # day 0 (review r2): the state before the first night has no receipts at all; it once broke the build, so the
-      # site is built on it in every run, not only when site/ changes
-      - name: Build site on day-0 data
+      # emitter runs on it in every run. The site that renders the output builds in its own repository since the split
+      # of 1 Dec 2026 (docs/specs/2026-12-01-split-landing-modules.md); the registry checks that the output is written.
+      - name: Emit on day-0 data
         if: ${{ !cancelled() }}
         run: |
           day0="$RUNNER_TEMP/day0"
@@ -170,36 +165,7 @@ jobs:
           cp -R test/fixtures/data/. "$day0"
           rm -rf "$day0/receipts"
           yarn om emit --data "$day0"
-          yarn astro build
 
-      - name: Detect site changes
-        id: site
+      - name: Emit on fixture data
         if: ${{ !cancelled() }}
-        run: |
-          if git diff --quiet origin/main...HEAD -- site www lib/emit lib/core lib/schema/www-content.ts astro.config.ts; then
-            echo "changed=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "changed=true" >> "$GITHUB_OUTPUT"
-          fi
-
-      - name: Build site on fixture data
-        if: ${{ !cancelled() && steps.site.outputs.changed == 'true' }}
-        run: |
-          yarn om emit --data test/fixtures/data
-          yarn astro build
-          # the main site (www/, www site migration spec): its own build, on the shared Base layout and header
-          yarn build:www
-          # the built blog: every published post routed with its canonical and JSON-LD, no draft routed or in the sitemap
-          WWW_BUILD=1 yarn vitest run test/www/blog-build.test.ts
-          # the built case studies, partners and jobs: every published entry routed, no draft routed, listed, linked or in
-          # the sitemap, the partner list complete without JavaScript
-          WWW_BUILD=1 yarn vitest run test/www/collections-build.test.ts
-          # the built landings: each one routed with its canonical and language, a 1200 by 630 OG image, FAQPage JSON-LD
-          # equal to its faq, hreflang where the live page has it
-          WWW_BUILD=1 yarn vitest run test/www/landings-build.test.ts
-          # the main site's behavior: GA4, the CTA tracker and the cookie banner on every page, the site-wide JSON-LD, the
-          # live 404; the catalog's pages (dist/ here) load none of it
-          WWW_BUILD=1 RUN_DIST=dist yarn vitest run test/www/site-behavior-build.test.ts
-          # the banner, CTA tracker and carousel scripts driven in Chromium on a fixture page
-          yarn playwright install --with-deps chromium
-          WWW_BROWSER=1 yarn vitest run test/www/site-behavior-browser.test.ts
+        run: yarn om emit --data test/fixtures/data

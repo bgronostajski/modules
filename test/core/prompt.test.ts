@@ -204,14 +204,4 @@ describe('install prompt by kind', () => {
     expect(planned).toContain('Then run yarn generate, and ask me before yarn db:migrate.')
     expect(buildInstallPrompt(ksef, { site: SITE, line: '0.9', then: ['yarn generate'] })).not.toContain('db:migrate')
   })
-
-  it('a tool gets no install prompt on its page', () => {
-    const page = readFileSync(join(ROOT, 'site', 'src', 'pages', 'm', '[...path].astro'), 'utf8')
-    // the page asks promptOffered (live review of 30 Oct), which never offers it for a tool
-    expect(page).toContain('prompt: promptOffered(entry, parts, l.key, refused || previewOnly) ? parts : null')
-    const tool = { kind: 'tool', npm: 'create-mercato-module', moduleIds: [], compat: { inPresets: [] } } as const
-    expect(promptOffered(tool as unknown as IndexEntry, { command: 'npx create-mercato-module' }, '0.9', false)).toBe(
-      false,
-    )
-  })
 })

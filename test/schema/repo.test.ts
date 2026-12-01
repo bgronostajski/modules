@@ -83,27 +83,12 @@ describe('repo configuration (spec 3.3, 3.4)', () => {
     })
   })
 
-  it('has the scripts of spec 3.4', () => {
-    expect(pkg.scripts.om).toBe('node lib/cli.ts')
-    // the main site (www site migration, Phase 1a): its own astro check, and `build` writes both builds; the Worker for
-    // the old hosts (Phase 1b): its own tsc with the Workers types
-    expect(pkg.scripts.check).toBe(
-      'tsc --noEmit && tsc -p mcp/tsconfig.json --noEmit && tsc -p workers/old-hosts/tsconfig.json --noEmit && astro check --tsconfig tsconfig.site.json && astro check --root www --tsconfig tsconfig.json && prettier --check . && node lib/cli.ts check-text',
-    )
-    expect(pkg.scripts.build).toBe('yarn build:run && yarn build:www')
-    expect(pkg.scripts['build:run']).toBe('node lib/cli.ts emit --data .data && astro build --outDir dist-run')
-    expect(pkg.scripts['build:www']).toBe('astro build --root www')
-    // the Worker build (WP01 of 2026-11-29-unified-astro-emdash.md) is beside `build`, never a part of it; it emits
-    // first, as build:run does, since its Run pages read the resources of that emit (WP03a)
-    expect(pkg.scripts['build:worker']).toBe(
-      'node lib/cli.ts emit --data .data && astro build --config astro.worker.config.ts',
-    )
-    // the built config is named, since no wrangler.jsonc may sit at the root, and the local D1, R2 and KV stay out
-    // of dist-worker/, which each build empties
-    expect(pkg.scripts['dev:worker']).toBe(
-      'wrangler dev --config dist-worker/server/wrangler.json --persist-to .wrangler/state',
-    )
-    expect(pkg.scripts.test).toBe('vitest run')
+  it('has the scripts of the registry (the site builds in its own repository since 1 Dec 2026)', () => {
+    expect(pkg.scripts).toEqual({
+      om: 'node lib/cli.ts',
+      check: 'tsc --noEmit && prettier --check . && node lib/cli.ts check-text',
+      test: 'vitest run',
+    })
   })
 
   it('keeps dependency scripts off and the 14-day age gate on', () => {
@@ -155,31 +140,5 @@ describe('repo configuration (spec 3.3, 3.4)', () => {
       'cms/public/uploads/',
       'cms/.yarn/',
     ])
-  })
-
-  it('uses erasable TypeScript only, with mcp checked separately', () => {
-    const ts = JSON.parse(readFileSync(`${ROOT}/tsconfig.json`, 'utf8')) as {
-      compilerOptions: Record<string, unknown>
-      exclude: string[]
-    }
-    expect(ts.compilerOptions).toMatchObject({
-      target: 'ES2024',
-      module: 'NodeNext',
-      strict: true,
-      noUncheckedIndexedAccess: true,
-      erasableSyntaxOnly: true,
-      verbatimModuleSyntax: true,
-      allowImportingTsExtensions: true,
-      jsxImportSource: 'preact',
-    })
-    // the modulesFromModulesTs fixtures are src/modules.ts files of apps, named `.ts` for the save tool's contract test
-    expect(ts.exclude).toEqual(['mcp', 'test/fixtures/templates/modules-from-modules-ts'])
-    const mcp = JSON.parse(readFileSync(`${ROOT}/mcp/tsconfig.json`, 'utf8')) as {
-      compilerOptions: Record<string, unknown>
-      include: string[]
-    }
-    expect(mcp.compilerOptions.types).toEqual(['@cloudflare/workers-types'])
-    expect(mcp.compilerOptions.lib).toEqual(['ES2024'])
-    expect(mcp.include).toEqual(['*.ts', '../lib/core/**/*.ts', '../lib/schema/**/*.ts'])
   })
 })

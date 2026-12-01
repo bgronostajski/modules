@@ -28,12 +28,6 @@ describe('default addresses', () => {
     expect(siteUrl(DEFAULT_SITE_ORIGIN, DEFAULT_BASE_PATH).site).toBe(DEFAULT_SITE_URL)
   })
 
-  it('the MCP Worker reads the index from the default site', () => {
-    const toml = readFileSync(join(ROOT, 'mcp', 'wrangler.toml'), 'utf8')
-    for (const m of toml.matchAll(/^[A-Z_]+_URL = "([^"]+)"/gm))
-      expect(m[1]).toMatch(new RegExp(`^${DEFAULT_SITE_URL}/`))
-  })
-
   it('no tracked file outside the tests points at a personal account', () => {
     const files = execFileSync('git', ['ls-files'], { cwd: ROOT, encoding: 'utf8' })
       .split('\n')
@@ -55,12 +49,6 @@ describe('default addresses', () => {
   })
 
   // round 14: /about printed `Maintained by @wojciechszyjka` from CODEOWNERS, the one personal handle left in dist
-  it('/about names the maintainers from one constant, never a handle read from CODEOWNERS', () => {
-    expect(CATALOG_MAINTAINERS).toBe('the Open Mercato core team')
-    const about = readFileSync(join(ROOT, 'site', 'src', 'pages', 'about.astro'), 'utf8')
-    expect(about).not.toMatch(/CODEOWNERS'/)
-    expect(about).toContain('Maintained by {CATALOG_MAINTAINERS}')
-  })
 
   it('no tracked file outside the tests and CODEOWNERS names the personal account at all', () => {
     // A template entry names its GitHub owner by design (the path `templates/<owner>/<repo>.yml` and `github:`), so

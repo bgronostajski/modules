@@ -64,10 +64,10 @@ const runText = (w: Workflow) =>
     .join('\n')
 
 // pages.yml became release.yml (unified site spec, WP12)
-const WP10 = ['validate.yml', 'autofix.yml', 'provenance.yml', 'watch.yml', 'sync.yml', 'release.yml']
+const WP10 = ['validate.yml', 'autofix.yml', 'provenance.yml', 'watch.yml', 'sync.yml']
 
 describe('every workflow in .github/workflows', () => {
-  it('has the six WP10 workflows', () => {
+  it('has the WP10 workflows of the registry (release.yml stays with the site)', () => {
     for (const f of WP10) expect(files, f).toContain(f)
   })
 
@@ -165,12 +165,12 @@ describe('the WP10 workflows (spec 5.1 table, 5.2 steps)', () => {
     expect(run).toContain('yarn test')
     expect(run).toContain('yarn install --immutable')
     expect(run).toContain('yarn om emit --data test/fixtures/data')
-    // day 0: the fixture without receipts is built in every run (review r2)
-    const day0 = steps(w).find((s) => s.name === 'Build site on day-0 data')
+    // day 0: the fixture without receipts is emitted in every run (review r2); the site builds in its own repository
+    const day0 = steps(w).find((s) => s.name === 'Emit on day-0 data')
     expect(day0?.if).toBe('${{ !cancelled() }}')
     expect(day0?.run).toContain('rm -rf "$day0/receipts"')
     expect(day0?.run).toContain('yarn om emit --data "$day0"')
-    expect(day0?.run).toContain('yarn astro build')
+    expect(text('validate.yml')).not.toMatch(/astro build|build:www|wrangler/)
     expect(text('validate.yml')).not.toMatch(/secrets\./)
     // the summary has a job of its own (finding of 25 Oct: GitHub shows a step summary when its job ends, so check,
     // test and the builds in the same job delayed it by minutes); check, test and the builds run beside it
@@ -186,7 +186,7 @@ describe('the WP10 workflows (spec 5.1 table, 5.2 steps)', () => {
       "${{ !cancelled() && steps.scope.outputs.descriptors_only != 'true' }}",
     )
     expect(checks.find((x) => x.name === 'Check')?.if).toBe('${{ !cancelled() }}')
-    expect(names('build')).toContain('Build site on day-0 data')
+    expect(names('build')).toEqual(expect.arrayContaining(['Emit on day-0 data', 'Emit on fixture data']))
     for (const k of Object.keys(w.jobs)) expect((w.jobs[k] as Job)['timeout-minutes'], k).toBe(15)
   })
 
@@ -287,215 +287,6 @@ describe('the WP10 workflows (spec 5.1 table, 5.2 steps)', () => {
     expect(new Set(groups.map((g) => g?.group)).size).toBe(2)
     for (const g of groups) expect(g?.['cancel-in-progress']).toBe(false)
     for (const g of groups) expect(['watch', 'sync']).toContain(g?.group) // collect (WP07) owns `collect`
-  })
-
-  it('release: the triggers of pages.yml, read only, its own group, never cancelled', () => {
-    const w = wf('release.yml')
-    // a code change and a data refresh each release a version; no editorial trigger (spec 4.1): a publication
-    // commits to D1 with the Worker in place
-    expect(w.on).toEqual({
-      push: { branches: ['main'] },
-      workflow_run: { workflows: ['watch', 'sync', 'collect'], types: ['completed'], branches: ['main'] },
-      schedule: [{ cron: '47 5 * * *' }],
-      workflow_dispatch: null,
-    })
-    expect(text('release.yml')).not.toMatch(/repository_dispatch|www_content|STRAPI|pages deploy|PAGES_SERVE_ORIGIN/)
-    expect(w.permissions).toEqual({ contents: 'read' })
-    expect(w.concurrency).toEqual({ group: 'release', 'cancel-in-progress': false })
-    // the one production layout, fixed: no layout variables left to roll back
-    expect((w as Workflow & { env: Record<string, string> }).env).toEqual({
-      SITE_URL: 'https://www.openmercato.com',
-      BASE_PATH: '/run',
-      HOME_PATH: '/modules',
-      PAGES_MERGED: '1',
-      WRANGLER_SEND_METRICS: 'false',
-    })
-    expect(Object.keys(w.jobs)).toEqual(['build', 'release'])
-    expect(files).not.toContain('pages.yml')
-  })
-
-  it('release: one build without environment, the harness gate without a browser, the Worker kept for the release', () => {
-    type ReleaseJob = Job & { env?: Record<string, string>; outputs?: Record<string, string>; needs?: string }
-    const build = wf('release.yml').jobs.build as ReleaseJob
-    expect(build.environment).toBeUndefined()
-    expect(build.if).toContain('!github.event.repository.private')
-    expect(build.if).toContain("github.event.workflow_run.conclusion == 'success'")
-    expect(build.outputs).toEqual({
-      release: '${{ steps.settings.outputs.release }}',
-      settings: '${{ steps.settings.outputs.digest }}',
-      commit: '${{ steps.checkout.outputs.commit }}',
-      data: '${{ steps.data.outputs.commit }}',
-      environment: '${{ steps.environment.outputs.environment }}',
-    })
-    // reads only: the record of the last approved code release and its run's approvals (decision 3a)
-    expect(build.permissions).toEqual({ contents: 'read', deployments: 'read', actions: 'read' })
-    const b = build.steps
-    expect(b.map((x) => x.name)).toEqual([
-      'Checkout',
-      'Set up Node',
-      'Enable Corepack',
-      'Install',
-      'Check release settings',
-      'Choose the release environment',
-      'Read data branch',
-      'Build the Worker',
-      'Check the Worker',
-      'Run the harness',
-      'Upload harness report',
-      'Upload the Worker',
-    ])
-    // the build and its checks run whether or not the run releases: the dry run of the release logic
-    for (const x of b.slice(0, 10)) expect(x.if, x.name).toBeUndefined()
-    const choose = b.find((x) => x.name === 'Choose the release environment')!
-    expect(choose.run).toBe('yarn om release environment')
-    expect(choose.env).toEqual({
-      COMMIT: '${{ steps.checkout.outputs.commit }}',
-      RELEASE_DATA_ENVIRONMENT: '${{ vars.RELEASE_DATA_ENVIRONMENT }}',
-      GITHUB_TOKEN: '${{ github.token }}',
-    })
-    const settings = b.find((x) => x.name === 'Check release settings')!
-    expect(settings.run).toContain('yarn om release settings')
-    // variables only: the build job never names a secret
-    expect(JSON.stringify(build)).not.toMatch(/secrets\./)
-    expect(Object.keys(settings.env ?? {})).toEqual([
-      'ON_MAIN',
-      'CLOUDFLARE_ACCOUNT_ID',
-      'SITE_D1_DATABASE_ID',
-      'SITE_D1_DATABASE_NAME',
-      'SITE_R2_BUCKET',
-      'SITE_KV_ID',
-      'CF_ACCESS_AUDIENCE',
-      'OM_PURGE_ZONE_ID',
-    ])
-    expect(build.env?.CF_ACCESS_TEAM_DOMAIN).toBe('${{ vars.CF_ACCESS_TEAM_DOMAIN }}')
-    // one site build: the Worker; no second Astro build, no merge, no Pages Functions
-    const run = b.map((x) => x.run ?? '').join('\n')
-    expect(b.find((x) => x.name === 'Build the Worker')?.run).toBe('yarn build:worker')
-    expect(run).not.toMatch(/yarn build(:run|:www)?\b(?!:worker)|pages-site|pages-smoke|functions/)
-    expect(run).toContain('git worktree add --detach .data origin/data')
-    expect(run).toContain('::error::Cannot read the data branch; not releasing.')
-    expect(run).toContain('yarn wrangler deploy --dry-run --config dist-worker/server/wrangler.json')
-    expect(run).toContain('yarn om release limits --dist dist-worker')
-    expect(run).toContain('cp -R dist-worker "$RUNNER_TEMP/release-build"')
-    // the WP11 harness, browser checks left to the owner, judged by the gate
-    const harness = b.find((x) => x.name === 'Run the harness')!.run ?? ''
-    expect(harness).toContain(
-      'node scripts/worker-harness.ts --no-browser --data .data --out out/worker-harness || code=$?',
-    )
-    expect(harness).toContain('yarn om release gate --report out/worker-harness/report.json --exit "$code"')
-    expect(b.find((x) => x.name === 'Upload harness report')?.if).toBe('${{ always() }}')
-    const upload = b.find((x) => x.name === 'Upload the Worker')!
-    expect(upload.if).toBe("${{ steps.settings.outputs.release == 'true' }}")
-    expect(upload.with).toEqual({
-      name: 'worker',
-      path: '${{ runner.temp }}/release-build',
-      'include-hidden-files': true,
-      'if-no-files-found': 'error',
-      // the approval of environment www may come the next day
-      'retention-days': 7,
-    })
-  })
-
-  it('release: main only, environment www (www-data for data only), the downloaded build, D1 migrations first', () => {
-    type ReleaseJob = Job & { env?: Record<string, string>; needs?: string }
-    const rel = wf('release.yml').jobs.release as ReleaseJob
-    expect(rel.needs).toBe('build')
-    expect(rel.if).toBe("${{ needs.build.outputs.release == 'true' && github.ref == 'refs/heads/main' }}")
-    // www-data only on the build job's exact word (lib/release/data-release.ts), else www
-    expect(rel.environment).toEqual({
-      name: "${{ needs.build.outputs.environment == 'www-data' && 'www-data' || 'www' }}",
-      url: 'https://www.openmercato.com/',
-    })
-    expect(rel.permissions).toEqual({ contents: 'read', deployments: 'write', actions: 'read' })
-    const r = rel.steps
-    expect(r.map((x) => x.name)).toEqual([
-      'Checkout',
-      'Set up Node',
-      'Enable Corepack',
-      'Install',
-      'Confirm the data-only release',
-      'Check secrets',
-      'Download the Worker',
-      'Write the production config',
-      'Record the D1 recovery point',
-      'Apply D1 migrations',
-      'Deploy',
-      'Record the approved code release',
-    ])
-    // a re-run of this job alone must not deploy an old build through www-data after newer code was approved: it
-    // decides again, before any secret is read (review of 30 Nov 2026)
-    const confirm = r.find((x) => x.name === 'Confirm the data-only release')!
-    expect(confirm.if).toBe("${{ needs.build.outputs.environment == 'www-data' }}")
-    expect(confirm.run).toBe('yarn om release environment --expect www-data')
-    expect(confirm.env).toEqual({
-      COMMIT: '${{ needs.build.outputs.commit }}',
-      RELEASE_DATA_ENVIRONMENT: '${{ vars.RELEASE_DATA_ENVIRONMENT }}',
-      GITHUB_TOKEN: '${{ github.token }}',
-    })
-    const recordStep = r.find((x) => x.name === 'Record the approved code release')!
-    expect(recordStep.if).toBe("${{ needs.build.outputs.environment != 'www-data' }}")
-    expect(recordStep.run).toBe('yarn om release record')
-    expect(r.find((x) => x.name === 'Checkout')?.with).toEqual({
-      ref: '${{ needs.build.outputs.commit }}',
-      'persist-credentials': false,
-    })
-    expect(r.find((x) => x.name === 'Check secrets')?.run).toBe(
-      'yarn om release settings --secrets --require --digest "$BUILD_SETTINGS"',
-    )
-    // the release job reads the variables the build job decided with (an environment variable would override them)
-    expect(r.find((x) => x.name === 'Check secrets')?.env?.BUILD_SETTINGS).toBe('${{ needs.build.outputs.settings }}')
-    expect(r.find((x) => x.name === 'Download the Worker')?.with).toEqual({ name: 'worker', path: 'dist-worker' })
-    // never a second build in the release job
-    const run = r.map((x) => x.run ?? '').join('\n')
-    expect(run).not.toMatch(/build:worker|astro build|om emit/)
-    const at = (n: string) => r.findIndex((x) => x.name === n)
-    expect(at('Apply D1 migrations')).toBeLessThan(at('Deploy'))
-    expect(at('Record the D1 recovery point')).toBeLessThan(at('Apply D1 migrations'))
-    expect(r[at('Apply D1 migrations')]?.run).toBe(
-      'yarn wrangler d1 migrations apply DB --remote --config dist-worker/server/wrangler.json',
-    )
-    const deploy = r[at('Deploy')]!
-    expect(deploy.run).toContain(
-      'yarn wrangler deploy --config dist-worker/server/wrangler.json --secrets-file "$secrets"',
-    )
-    expect(deploy.run).toContain('trap \'rm -f "$secrets"\' EXIT')
-    // no route, no domain, no alternate address from a release: the switch is the operator's
-    expect(run).not.toMatch(/--routes?\b|--domains?\b|workers_dev|pages deploy/)
-    // the secrets reach only the steps that need them, never the job env
-    expect(JSON.stringify(rel.env)).not.toMatch(/secrets\./)
-    for (const x of r) {
-      const names = Object.values(x.env ?? {}).join(' ')
-      if (/secrets\./.test(names))
-        expect(['Check secrets', 'Record the D1 recovery point', 'Apply D1 migrations', 'Deploy'], x.name).toContain(
-          x.name,
-        )
-    }
-    expect(r[at('Deploy')]?.env?.OM_PURGE_TOKEN).toBe('${{ secrets.OM_PURGE_TOKEN }}')
-    expect(rel.env?.CLOUDFLARE_ACCOUNT_ID).toBe('${{ vars.CLOUDFLARE_ACCOUNT_ID }}')
-  })
-
-  it('www-data, the environment without reviewers, is named by the release job of release.yml and nowhere else', () => {
-    // GitHub cannot tie an environment to one workflow: its branch policy (main) is the only gate, so a second job
-    // naming www-data would hold the production secrets without a reviewer (review of 30 Nov 2026; docs/RUNBOOK.md)
-    const named: string[] = []
-    for (const f of files)
-      for (const [id, job] of Object.entries(wf(f).jobs)) {
-        const env = JSON.stringify((job as Job & { environment?: unknown }).environment ?? null)
-        // by name, or by an expression that could resolve to it
-        if (/www-data|\$\{\{/.test(env)) named.push(`${f}:${id}`)
-      }
-    expect(named).toEqual(['release.yml:release'])
-    for (const f of files) if (f !== 'release.yml') expect(text(f), f).not.toMatch(/www-data/)
-  })
-
-  it('release and mcp-deploy read the Cloudflare account ID the same way, from the repository variable', () => {
-    expect((wf('release.yml').jobs.release as Job & { env?: Record<string, string> }).env?.CLOUDFLARE_ACCOUNT_ID).toBe(
-      '${{ vars.CLOUDFLARE_ACCOUNT_ID }}',
-    )
-    const mcp = steps(wf('mcp-deploy.yml'))
-      .filter((s) => s.uses?.startsWith('cloudflare/wrangler-action@'))
-      .map((s) => s.with?.accountId)
-    expect(mcp).toEqual(['${{ vars.CLOUDFLARE_ACCOUNT_ID }}'])
   })
 
   it('the wrangler the release runs uploads .well-known as a Worker asset (it skips only its metafiles)', () => {

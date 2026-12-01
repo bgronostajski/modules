@@ -21,15 +21,8 @@ describe('lib/cli.ts (spec 5.4)', () => {
       'collect',
       'cells-local',
       'emit',
-      'pages-site',
       'plugin-sync',
       'check-text',
-      'import-webflow',
-      'webflow-export',
-      'release',
-      'compare-live',
-      'www-push',
-      'www-pull',
     ])
     const text = usage()
     for (const c of COMMANDS) expect(text).toContain(c.name)
