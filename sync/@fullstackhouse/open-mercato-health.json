@@ -1,6 +1,6 @@
 {
   "locator": "npm:@fullstackhouse/open-mercato-health",
-  "checkedAt": "2026-11-30T15:29:34Z",
+  "checkedAt": "2026-12-01T02:20:28Z",
   "firstSeenAt": "2026-10-23T02:34:30Z",
   "npm": {
     "name": "@fullstackhouse/open-mercato-health",
@@ -28,7 +28,8 @@
       "pr-23": "0.3.0-pr.23.7e5e9bf",
       "pr-24": "0.3.0-pr.24.4d404f9",
       "pr-18": "0.3.0-pr.18.47a76ad",
-      "pr-26": "0.3.0-pr.26.173b831"
+      "pr-26": "0.3.0-pr.26.173b831",
+      "pr-28": "0.3.0-pr.28.0dac47c"
     },
     "latestStable": "0.3.0",
     "previousStable": "0.2.3",
@@ -66,7 +67,7 @@
     "repo": "fullstackhouse/open-mercato-health",
     "redirectedFrom": null,
     "archived": false,
-    "pushedAt": "2026-11-30T14:42:56Z",
+    "pushedAt": "2026-11-30T17:09:00Z",
     "defaultBranch": "main",
     "stars": 0,
     "license": null,
