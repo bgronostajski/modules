@@ -1,7 +1,7 @@
 {
   "locator": "npm:@freighttech/terminal-tracking",
-  "version": "0.7.5",
-  "computedAt": "2026-12-01T02:22:23Z",
+  "version": "0.7.7",
+  "computedAt": "2026-12-02T18:30:41Z",
   "identity": {
     "type": "community",
     "typeReason": "No repository; npm scope @freighttech is listed in policy/community.yml.",
@@ -27,9 +27,9 @@
   },
   "signals": {
     "receipt": {
-      "0.10": "broken",
-      "0.9": "broken",
-      "next": "broken"
+      "0.10": "untested",
+      "0.9": "untested",
+      "next": "untested"
     },
     "fit": {
       "0.10": "ok",
@@ -50,7 +50,7 @@
     },
     "maintenance": {
       "status": "current",
-      "lastRelease": "2026-11-05",
+      "lastRelease": "2026-12-02",
       "catchUpDays": null
     },
     "declaredVsObserved": {
@@ -94,7 +94,7 @@
     {
       "id": "VER-1",
       "pass": false,
-      "detail": "Broken at typecheck on 0.10 since 24 Nov."
+      "detail": "No installable version on 0.10."
     },
     {
       "id": "VER-2",
@@ -124,40 +124,55 @@
       "decision": "refuse",
       "reasons": [
         {
-          "code": "BROKEN",
-          "text": "Broken at typecheck on 0.10 since 24 Nov."
+          "code": "QUARANTINE",
+          "text": "Installs from 7 Dec (Yarn 5-day age gate)."
         },
         {
           "code": "THIRD_PARTY",
           "text": "Third-party code runs with access to all tenants' data."
+        },
+        {
+          "code": "NOT_VERIFIED",
+          "text": "No receipt for 0.7.7 on 0.10 yet; the receipt is for 0.7.5 (broken at typecheck, 25 Nov)."
         }
-      ]
+      ],
+      "until": "2026-12-07"
     },
     "0.9": {
       "decision": "refuse",
       "reasons": [
         {
-          "code": "BROKEN",
-          "text": "Broken at typecheck on 0.9 since 11 Nov."
+          "code": "QUARANTINE",
+          "text": "Installs from 7 Dec (Yarn 5-day age gate)."
         },
         {
           "code": "THIRD_PARTY",
           "text": "Third-party code runs with access to all tenants' data."
+        },
+        {
+          "code": "NOT_VERIFIED",
+          "text": "No receipt for 0.7.7 on 0.9 yet; the receipt is for 0.7.5 (not judged, 29 Nov)."
         }
-      ]
+      ],
+      "until": "2026-12-07"
     },
     "next": {
       "decision": "refuse",
       "reasons": [
         {
-          "code": "BROKEN",
-          "text": "Broken at typecheck on next since 13 Nov."
+          "code": "QUARANTINE",
+          "text": "Installs from 7 Dec (Yarn 5-day age gate)."
         },
         {
           "code": "THIRD_PARTY",
           "text": "Third-party code runs with access to all tenants' data."
+        },
+        {
+          "code": "NOT_VERIFIED",
+          "text": "No receipt for 0.7.7 on next yet; the receipt is for 0.7.5 (broken at typecheck, 30 Nov)."
         }
-      ]
+      ],
+      "until": "2026-12-07"
     }
   },
   "state": "active",
@@ -167,9 +182,9 @@
     "next": null
   },
   "evaluated": {
-    "0.10": "0.7.5",
-    "0.9": "0.7.5",
-    "next": "0.7.5"
+    "0.10": "0.7.7",
+    "0.9": "0.7.7",
+    "next": "0.7.7"
   },
   "verdictPreset": "classic"
 }

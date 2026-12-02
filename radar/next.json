@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-02T12:30:38.643Z",
-  "next": "0.11.1-develop.8960.1.1345cbafca",
+  "generatedAt": "2026-12-02T18:30:40.892Z",
+  "next": "0.11.1-develop.9002.1.e180dacef1",
   "base": "0.10.1",
   "summary": "16 of 16 modules outside the @open-mercato scope use APIs that changed since 0.10.1. 0 break statically. Receipts on next: 0 verified, 0 broken.",
   "changedApis": [

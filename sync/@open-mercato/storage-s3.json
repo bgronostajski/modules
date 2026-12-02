@@ -1,13 +1,13 @@
 {
   "locator": "npm:@open-mercato/storage-s3",
-  "checkedAt": "2026-12-02T12:28:46Z",
+  "checkedAt": "2026-12-02T18:28:49Z",
   "firstSeenAt": "2026-10-23T02:34:30Z",
   "npm": {
     "name": "@open-mercato/storage-s3",
     "distTags": {
       "canary": "0.6.8-canary.322.1.0b9d350501",
       "latest": "0.10.1",
-      "develop": "0.11.1-develop.8960.1.1345cbafca"
+      "develop": "0.11.1-develop.9002.1.e180dacef1"
     },
     "latestStable": "0.10.1",
     "previousStable": "0.10.0",
@@ -23,7 +23,6 @@
     "keywords": [],
     "maintainers": [
       "pat-lewczuk",
-      "patryk.andrzejewski",
       "piotrkarwatka"
     ],
     "peerDependencies": {
@@ -48,9 +47,9 @@
     "repo": "open-mercato/open-mercato",
     "redirectedFrom": null,
     "archived": false,
-    "pushedAt": "2026-12-02T12:22:35Z",
+    "pushedAt": "2026-12-02T18:27:15Z",
     "defaultBranch": "main",
-    "stars": 1981,
+    "stars": 1982,
     "license": "MIT",
     "topics": [
       "crm",

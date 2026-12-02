@@ -1,6 +1,6 @@
 {
   "om": "0.9.0",
-  "computedAt": "2026-12-02T12:30:37.469Z",
+  "computedAt": "2026-12-02T18:30:39.858Z",
   "driftAgainst": "0.10.1",
   "cells": {
     "github:fullstackhouse/open-mercato-client-auth@0.4.0": {
@@ -924,6 +924,42 @@
       "hostDuplicates": []
     },
     "npm:@freighttech/terminal-tracking@0.7.5": {
+      "status": "drift",
+      "checked": 26,
+      "missing": [],
+      "drift": [
+        "@open-mercato/shared/lib/commands#CommandBus",
+        "@open-mercato/shared/lib/commands#CommandHandler",
+        "@open-mercato/shared/lib/commands#CommandRuntimeContext",
+        "@open-mercato/shared/modules/registry#ModuleInfo",
+        "@open-mercato/shared/modules/setup#ModuleSetupConfig"
+      ],
+      "declared": {
+        "range": "0.9.0",
+        "kind": "exact-pin",
+        "satisfied": true
+      },
+      "hostDuplicates": []
+    },
+    "npm:@freighttech/terminal-tracking@0.7.6": {
+      "status": "drift",
+      "checked": 26,
+      "missing": [],
+      "drift": [
+        "@open-mercato/shared/lib/commands#CommandBus",
+        "@open-mercato/shared/lib/commands#CommandHandler",
+        "@open-mercato/shared/lib/commands#CommandRuntimeContext",
+        "@open-mercato/shared/modules/registry#ModuleInfo",
+        "@open-mercato/shared/modules/setup#ModuleSetupConfig"
+      ],
+      "declared": {
+        "range": "0.9.0",
+        "kind": "exact-pin",
+        "satisfied": true
+      },
+      "hostDuplicates": []
+    },
+    "npm:@freighttech/terminal-tracking@0.7.7": {
       "status": "drift",
       "checked": 26,
       "missing": [],
