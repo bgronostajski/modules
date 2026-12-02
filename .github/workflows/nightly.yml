@@ -9,6 +9,7 @@ run-name: nightly a${{ inputs.attempt || 1 }}${{ inputs.parent && format(' p{0}'
 
 on:
   schedule:
+    # schedules re-registered on 2 Dec 2026: after the split GitHub started none of them
     - cron: "17 2 * * *"
   workflow_dispatch:
     inputs:

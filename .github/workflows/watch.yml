@@ -7,6 +7,7 @@ name: watch
 
 on:
   schedule:
+    # schedules re-registered on 2 Dec 2026: after the split GitHub started none of them
     - cron: "17 */6 * * *"
   push:
     branches:
