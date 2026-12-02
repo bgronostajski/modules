@@ -305,7 +305,7 @@
         "from": "@open-mercato/core"
       }
     ],
-    "at": "2026-11-30T12:08:27Z",
+    "at": "2026-12-02T08:25:48Z",
     "measuredAt": "2026-11-25T14:30:34Z"
   },
   "0.8": {
@@ -602,7 +602,7 @@
         "from": "@open-mercato/core"
       }
     ],
-    "at": "2026-11-30T12:08:27Z",
+    "at": "2026-12-02T08:25:48Z",
     "measuredAt": "2026-11-22T09:46:31Z"
   },
   "0.9": {
@@ -903,11 +903,11 @@
         "from": "@open-mercato/core"
       }
     ],
-    "at": "2026-11-30T12:08:27Z",
+    "at": "2026-12-02T08:25:48Z",
     "measuredAt": "2026-11-29T10:24:19Z"
   },
   "next": {
-    "omVersion": "0.11.1-develop.8784.1.e9d95a72f5",
+    "omVersion": "0.11.1-develop.8950.1.f7e65e5fe1",
     "empty": [
       {
         "id": "auth",
@@ -1168,6 +1168,10 @@
         "from": "@open-mercato/channel-gmail"
       },
       {
+        "id": "channel_ms365",
+        "from": "@open-mercato/channel-ms365"
+      },
+      {
         "id": "channel_apns",
         "from": "@open-mercato/channel-apns"
       },
@@ -1212,7 +1216,7 @@
         "from": "@open-mercato/core"
       }
     ],
-    "at": "2026-11-30T12:08:27Z",
-    "measuredAt": "2026-11-30T11:35:26Z"
+    "at": "2026-12-02T08:25:48Z",
+    "measuredAt": "2026-12-02T07:53:20Z"
   }
 }

@@ -1,7 +1,7 @@
 {
   "locator": "npm:@dainamite/cpq",
   "version": "1.4.0",
-  "computedAt": "2026-12-01T22:28:20Z",
+  "computedAt": "2026-12-02T08:29:27Z",
   "identity": {
     "type": "3rd-party",
     "typeReason": "Owner dainamite-technologies is not a public member of open-mercato and not in policy/community.yml.",
@@ -93,7 +93,7 @@
     {
       "id": "VER-1",
       "pass": true,
-      "detail": "Receipt on 0.10: verified (1.2.0)."
+      "detail": "Receipt on 0.10: verified (1.3.0)."
     },
     {
       "id": "VER-2",
@@ -127,7 +127,7 @@
           "text": "Third-party code runs with access to all tenants' data."
         }
       ],
-      "consentText": "Install @dainamite/cpq@1.2.0"
+      "consentText": "Install @dainamite/cpq@1.3.0"
     },
     "0.9": {
       "decision": "ask",
@@ -138,7 +138,7 @@
         },
         {
           "code": "NOT_VERIFIED",
-          "text": "Not yet tested in a new app on 0.9. In isolation (empty preset): in the age gate on 29 Nov."
+          "text": "Not yet tested in a new app on 0.9. In isolation (empty preset): 1.4.0 in the age gate on 2 Dec."
         }
       ],
       "consentText": "Install @dainamite/cpq@1.3.0"
@@ -156,12 +156,12 @@
   },
   "state": "active",
   "recommended": {
-    "0.10": "1.2.0",
+    "0.10": "1.3.0",
     "0.9": null,
     "next": "1.2.0"
   },
   "evaluated": {
-    "0.10": "1.2.0",
+    "0.10": "1.3.0",
     "0.9": "1.3.0",
     "next": "1.2.0"
   },

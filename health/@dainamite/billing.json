@@ -1,7 +1,7 @@
 {
   "locator": "npm:@dainamite/billing",
   "version": "1.2.0",
-  "computedAt": "2026-12-01T22:28:20Z",
+  "computedAt": "2026-12-02T08:29:27Z",
   "identity": {
     "type": "3rd-party",
     "typeReason": "Owner dainamite-technologies is not a public member of open-mercato and not in policy/community.yml.",
@@ -91,7 +91,7 @@
     {
       "id": "VER-1",
       "pass": true,
-      "detail": "Receipt on 0.10: verified (1.1.1)."
+      "detail": "Receipt on 0.10: verified (1.1.2)."
     },
     {
       "id": "VER-2",
@@ -125,7 +125,7 @@
           "text": "Third-party code runs with access to all tenants' data."
         }
       ],
-      "consentText": "Install @dainamite/billing@1.1.1"
+      "consentText": "Install @dainamite/billing@1.1.2"
     },
     "0.9": {
       "decision": "ask",
@@ -136,7 +136,7 @@
         },
         {
           "code": "NOT_VERIFIED",
-          "text": "Not yet tested in a new app on 0.9. In isolation (empty preset): in the age gate on 29 Nov."
+          "text": "Not yet tested in a new app on 0.9. In isolation (empty preset): 1.2.0 in the age gate on 2 Dec."
         }
       ],
       "consentText": "Install @dainamite/billing@1.1.2"
@@ -154,12 +154,12 @@
   },
   "state": "active",
   "recommended": {
-    "0.10": "1.1.1",
+    "0.10": "1.1.2",
     "0.9": null,
     "next": "1.1.1"
   },
   "evaluated": {
-    "0.10": "1.1.1",
+    "0.10": "1.1.2",
     "0.9": "1.1.2",
     "next": "1.1.1"
   },
