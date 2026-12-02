@@ -1,0 +1,36 @@
+github: TeamEnxoo/enxoo-om-docgen
+kind: module
+category: operations
+tags: [documents, pdf, templates, liquid, document-generation, ai-assistant]
+summary: Generates PDF documents from record data with versioned HTML and Liquid templates and developer-built data providers.
+whenToUse: Use when users must print or save documents such as quotes, orders or company sheets from Open Mercato records, with templates an administrator edits and previews in the app.
+whenNotToUse: Not a document management system, and it ships no data providers; each app adds its own with create-provider.
+links:
+  docs: https://github.com/TeamEnxoo/enxoo-om-docgen#readme
+  support: https://github.com/TeamEnxoo/enxoo-om-docgen/issues
+screenshots:
+  - src: screenshots/docgen-assistant.webp
+    alt: The template assistant adds a signature section to a quote template from a plain request, next to the preview.
+  - src: screenshots/docgen-generate.webp
+    alt: A PDF quote generated from a sales quote, with a preview, download and save to the record's attachments.
+  - src: screenshots/docgen-code.webp
+    alt: Editing the HTML and Liquid code of a quote template in the template designer.
+  - src: screenshots/docgen-data-fields.webp
+    alt: The data fields a template can use, with types and descriptions, and a prompt to copy for an external AI chat.
+  - src: screenshots/docgen-versions.webp
+    alt: The version history of a template with the active version and drafts.
+pricing: free
+smoke:
+  paths:
+    - /backend/config/document-templates
+    - /api/docgen/providers
+    - /api/docgen/templates
+declares:
+  hosts: []
+  env:
+    - DOCGEN_CHROMIUM_PATH
+    - PUPPETEER_EXECUTABLE_PATH
+    - DOCGEN_PDF_TIMEOUT_MS
+    - DOCGEN_PDF_MAX_BYTES
+    - DOCGEN_PDF_CONCURRENCY
+    - DOCGEN_PDF_QUEUE
