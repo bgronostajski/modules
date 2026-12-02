@@ -1,12 +1,12 @@
 {
   "locator": "npm:@open-mercato/channel-ses",
-  "checkedAt": "2026-12-02T18:28:49Z",
+  "checkedAt": "2026-12-02T21:30:58Z",
   "firstSeenAt": "2026-10-23T02:34:30Z",
   "npm": {
     "name": "@open-mercato/channel-ses",
     "distTags": {
       "latest": "0.10.1",
-      "develop": "0.11.1-develop.9002.1.e180dacef1"
+      "develop": "0.11.1-develop.9003.1.ce86c31a07"
     },
     "latestStable": "0.10.1",
     "previousStable": "0.10.0",
@@ -46,7 +46,7 @@
     "repo": "open-mercato/open-mercato",
     "redirectedFrom": null,
     "archived": false,
-    "pushedAt": "2026-12-02T18:27:15Z",
+    "pushedAt": "2026-12-02T21:29:04Z",
     "defaultBranch": "main",
     "stars": 1982,
     "license": "MIT",
