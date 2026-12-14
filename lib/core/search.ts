@@ -473,7 +473,12 @@ export function matchedOn(
   const add = (c: string) => {
     if (!chips.includes(c)) chips.push(c)
   }
-  const has = (id: string, term: string) => tokenize(id).includes(term)
+  const tokens = new Map<string, Set<string>>()
+  const has = (id: string, term: string) => {
+    let set = tokens.get(id)
+    if (!set) tokens.set(id, (set = new Set(tokenize(id))))
+    return set.has(term)
+  }
   const order: SearchField[] = [
     'title',
     'npm',
@@ -504,7 +509,10 @@ export function matchedOn(
       else if (field === 'providers') {
         const p = meta.providers?.find((x) => has(x.name, term) || has(x.label, term))
         add(p ? `provider ${p.label}` : 'provider')
-      } else if (field === 'anatomy') anatomyChips(meta.ids, fieldsByTerm, has).forEach(add)
+      } else if (field === 'anatomy') {
+        anatomyChips(meta.ids, fieldsByTerm, has).forEach(add)
+        break
+      }
     }
   }
   return chips.slice(0, 5)
