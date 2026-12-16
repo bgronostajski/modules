@@ -30,12 +30,42 @@ export function stripLocalPaths(text: string): string {
 }
 
 /**
+ * Log text (a step's excerpt, file, signature) without local paths: a `file://` URL keeps its path and loses the
+ * scheme, a macOS home folder becomes `~/`. Node prints ESM stack frames as `file:///home/om-cell/app/...` (16 Dec:
+ * the bootstrap error of @open-mercato/events and search stopped every release), and the cell's own `/home/om-cell`
+ * is allowed in logs, so the reader still sees where the frame was.
+ */
+export function stripLogLocalPaths(text: string): string {
+  if (!LOCAL_PATH_RE.test(text)) return text
+  return text.replace(/file:\/\//gi, '').replace(/\/Users\/[^/\s)>\]"']+\//gi, '~/')
+}
+
+type Step = Receipt['steps'][number]
+
+function publicStep(s: Step): Step {
+  const clean = (v: string | null): string | null => (v === null ? null : stripLogLocalPaths(v))
+  const excerpt = clean(s.excerpt)
+  const file = clean(s.file)
+  const signature = clean(s.signature)
+  if (excerpt === s.excerpt && file === s.file && signature === s.signature) return s
+  return { ...s, excerpt, file, signature }
+}
+
+/**
  * The published copy of a receipt. A run URL that is not `https:` (a preview run's local log folder) becomes the
- * receipt's own page, which says where the run happened; `harness.runner` keeps saying `preview-docker`.
+ * receipt's own page, which says where the run happened; `harness.runner` keeps saying `preview-docker`. The steps'
+ * log text loses its local paths (`stripLogLocalPaths`). A receipt with nothing to clean is returned as it is.
  */
 export function publicReceipt(r: Receipt, site: string): Receipt {
-  if (/^https:\/\//i.test(r.run.url)) return r
-  return { ...r, run: { ...r.run, url: `${site.replace(/\/+$/, '')}/r/${r.id}` } }
+  const steps = r.steps.map(publicStep)
+  const stepsChanged = steps.some((s, i) => s !== r.steps[i])
+  const localRun = !/^https:\/\//i.test(r.run.url)
+  if (!stepsChanged && !localRun) return r
+  return {
+    ...r,
+    steps: stepsChanged ? steps : r.steps,
+    run: localRun ? { ...r.run, url: `${site.replace(/\/+$/, '')}/r/${r.id}` } : r.run,
+  }
 }
 
 /** The published copy of a facts document: the README excerpt without local paths. */
