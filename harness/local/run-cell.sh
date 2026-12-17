@@ -82,7 +82,7 @@ elif [[ "${cellenv[THIRD_PARTY]:-0}" != 0 ]]; then foreign+=("${npm:-a third-par
 spec=${cellenv[MODULE_SPEC]:-}
 if [[ -n "$spec" ]]; then
   if ! own "${spec%@*}"; then [[ "${spec%@*}" == "$npm" ]] || foreign+=("${spec%@*}")
-  elif [[ "${spec##*@}" == https://* && "${spec##*@}" != https://codeload.github.com/open-mercato/* ]]; then foreign+=("$spec"); fi
+  elif [[ "${spec##*@}" == https://* && "${spec##*@}" != https://github.com/open-mercato/* ]]; then foreign+=("$spec"); fi
 fi
 for r in ${cellenv[REQUIRES_SPECS]:-}; do
   [[ "$r" == core:* ]] && continue

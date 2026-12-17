@@ -40,12 +40,12 @@ describe('foreignCode: what a cell would run from outside @open-mercato', () => 
     ).toEqual([])
     expect(foreignCode({ ...stripe, requiresSpecs: ['lib:@acme/payments@1.0.0'] })).toEqual(['@acme/payments'])
     expect(foreignCode({ ...stripe, requiresSpecs: ['left-pad@1.3.0'] })).toEqual(['left-pad'])
-    const tarball = '@open-mercato/gateway-stripe@https://codeload.github.com/acme/gateway-stripe/tar.gz/v1'
+    const tarball = '@open-mercato/gateway-stripe@https://github.com/acme/gateway-stripe/archive/refs/tags/v1.tar.gz'
     expect(foreignCode({ ...stripe, moduleSpec: tarball })).toEqual([tarball])
     expect(
       foreignCode({
         ...stripe,
-        moduleSpec: '@open-mercato/gateway-stripe@https://codeload.github.com/open-mercato/core/tar.gz/v0.9.0',
+        moduleSpec: '@open-mercato/gateway-stripe@https://github.com/open-mercato/core/archive/refs/tags/v0.9.0.tar.gz',
       }),
     ).toEqual([])
     expect(foreignCode({ ...of(null, '0.9'), presetPackages: ['@open-mercato/core', '@acme/x'] })).toEqual(['@acme/x'])

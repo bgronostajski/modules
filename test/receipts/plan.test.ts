@@ -111,8 +111,10 @@ describe('plan on the fixture (Friday night)', () => {
     const q = plan(fx, { entries })
     const cell = q.cells.find((c) => c.locator === LOC.treg && c.line === '0.9')!
     expect(cell.moduleSpec).toBe(
-      'open-mercato-enrichment-treg@https://codeload.github.com/Chmarusso/open-mercato-enrichment-treg/tar.gz/v0.2.0',
+      'open-mercato-enrichment-treg@https://github.com/Chmarusso/open-mercato-enrichment-treg/archive/refs/tags/v0.2.0.tar.gz',
     )
+    // Yarn resolves a URL as a tarball only with this ending (TarballHttpResolver); anything else fails at add.
+    expect(cell.moduleSpec).toMatch(/^[^?]*\.(?:tar\.gz|tgz)(?:\?.*)?$/)
   })
 
   it('previous line joins on Sunday', () => {

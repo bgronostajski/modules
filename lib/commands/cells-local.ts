@@ -102,7 +102,7 @@ export function parseArgs(args: string[], out: string): Options | string {
 
 /** The scope whose code a preview host may run. Everything else runs only on GitHub Actions (AGENTS.md rule 4). */
 export const PREVIEW_SCOPE = '@open-mercato/'
-const PREVIEW_TARBALLS = 'https://codeload.github.com/open-mercato/'
+const PREVIEW_TARBALLS = 'https://github.com/open-mercato/'
 
 /** The npm name of `<npm>@<version or tarball>`, `lib:<npm>@<version>` too. */
 function specName(spec: string): string {

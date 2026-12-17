@@ -28,12 +28,15 @@ const RequireSpec = z
   .regex(
     /^(core:[a-z][a-z0-9_]*|(?:lib:)?(?:@[a-z0-9-~][a-z0-9-._~]*\/)?[a-z0-9-~][a-z0-9-._~]*@\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?)$/,
   )
-/** `<npm>@<exact version>`, or `<npm>@https://codeload.github.com/<owner>/<repo>/tar.gz/<tag>` for GitHub-only tags. */
+/**
+ * `<npm>@<exact version>`, or `<npm>@https://github.com/<owner>/<repo>/archive/refs/tags/<tag>.tar.gz` for GitHub-only
+ * tags.
+ */
 const ModuleSpec = z
   .string()
   .max(300)
   .regex(
-    /^(?:@[a-z0-9-~][a-z0-9-._~]*\/)?[a-z0-9-~][a-z0-9-._~]*@(?:\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?|https:\/\/codeload\.github\.com\/[A-Za-z0-9-]+\/[A-Za-z0-9._-]+\/tar\.gz\/[A-Za-z0-9._/-]+)$/,
+    /^(?:@[a-z0-9-~][a-z0-9-._~]*\/)?[a-z0-9-~][a-z0-9-._~]*@(?:\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?|https:\/\/github\.com\/[A-Za-z0-9-]+\/[A-Za-z0-9._-]+\/archive\/refs\/tags\/[A-Za-z0-9._/-]+\.tar\.gz)$/,
   )
 
 export const MatrixCell = z

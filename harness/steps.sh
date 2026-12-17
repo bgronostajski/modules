@@ -13,7 +13,7 @@
 #   PRESET         starter preset of the scaffold: classic (what create-mercato-app makes without --preset, the main
 #                  verdict) or empty (the module in isolation); default empty
 #   BASELINE       1 for the app as scaffolded, 0 for a module cell
-#   MODULE_SPEC    <npm>@<version>, or <npm>@https://codeload.github.com/... for a GitHub-only tag
+#   MODULE_SPEC    <npm>@<version>, or <npm>@https://github.com/.../<tag>.tar.gz for a GitHub-only tag
 #   MODULE_NPM     package name; MODULE_IDS space-separated module IDs; MODULE_FLAG --module value or empty
 #   THIRD_PARTY    1 when the package is outside @open-mercato/* (adds --allow-third-party)
 #   REQUIRES_SPECS space-separated, deepest first: core:<id>, <npm>@<version> (a module) or lib:<npm>@<version> (a
@@ -111,7 +111,7 @@ cell() { run_cell "$1" "$2" 2>&1 | tee -a "$LOG"; }
 NPM_RE='^(@[a-z0-9~-][a-z0-9._~-]*/)?[a-z0-9~-][a-z0-9._~-]*$'
 VER_RE='^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$'
 ID_RE='^[a-z][a-z0-9_]*$'
-URL_RE='^https://codeload\.github\.com/[A-Za-z0-9-]+/[A-Za-z0-9._-]+/tar\.gz/[A-Za-z0-9._/-]+$'
+URL_RE='^https://github\.com/[A-Za-z0-9-]+/[A-Za-z0-9._-]+/archive/refs/tags/[A-Za-z0-9._/-]+\.tar\.gz$'
 check() { [[ "$2" =~ $3 ]] || fail "invalid $1: $2"; }
 check_inputs() {
   check OM_VERSION "${OM_VERSION:-}" "$VER_RE"

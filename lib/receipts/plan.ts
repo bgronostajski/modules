@@ -602,7 +602,8 @@ export function planMatrix(input: PlanInput): Matrix {
           versions.push({
             version: tag.version,
             mode: 'realistic',
-            spec: `${f.package.name}@https://codeload.github.com/${repo}/tar.gz/${tag.tag}`,
+            // Yarn takes a URL as a tarball only when its path ends in .tar.gz or .tgz; codeload's /tar.gz/<tag> does not
+            spec: `${f.package.name}@https://github.com/${repo}/archive/refs/tags/${tag.tag}.tar.gz`,
           })
         }
 
